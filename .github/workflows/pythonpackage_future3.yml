@@ -9,6 +9,7 @@ on:
         - 'run_flake8.sh'
         - '.coveragerc'
         - 'run_pytest.sh'
+        - 'docker/Dockerfile.jukebox'
         - '**requirements*.txt'
         - '**.py'
   pull_request:
@@ -20,6 +21,7 @@ on:
         - 'run_flake8.sh'
         - '.coveragerc'
         - 'run_pytest.sh'
+        - 'docker/Dockerfile.jukebox'
         - '**requirements*.txt'
         - '**.py'
 
