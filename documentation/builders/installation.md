@@ -1,5 +1,14 @@
 # Installing Phoniebox future3
 
+Welcome! This guide walks you through installing Phoniebox future3 on a Raspberry Pi running **Raspberry Pi OS Lite**.
+
+There are two ways to run the installation:
+
+* **Interactive** — the classic one-line installer that asks a few questions during setup (see [Install Phoniebox software](#install-phoniebox-software)).
+* **Non-interactive (headless)** — the same installer, driven by a flat `KEY=VALUE` config file or environment variables, without any prompts. Ideal for automated, scripted, CI or GUI-driven installations (see [Non-Interactive Installation](#non-interactive-installation)).
+
+Both modes install the same software; they only differ in how the installation options are supplied.
+
 ## Install Raspberry Pi OS Lite
 
 > [!IMPORTANT]
@@ -29,11 +38,12 @@ This instruction uses the official [Raspberry Pi Imager](https://www.raspberrypi
 
 ## Install Phoniebox software
 
-Choose a version, run the corresponding install command in your SSH terminal and follow the instructions.
+Choose how to install: the classic **interactive** one-liner, or the **non-interactive** headless mode. In both cases you can pick which version of Phoniebox to install, then run the corresponding install command in your SSH terminal.
 
 * [Stable Release](#stable-release)
 * [Pre-Release](#pre-release)
 * [Development](#development)
+* [Non-Interactive Installation](#non-interactive-installation)
 
 After a successful installation, [configure your Phoniebox](configuration.md).
 
@@ -96,6 +106,121 @@ git fetch origin --tags
 > [!NOTE]
 > The installer deploys a pre-built Web App bundle matching the exact checked-out commit.
 > It never compiles the Web App on the Raspberry Pi and never falls back to a bundle from another commit. If a bundle is unavailable, publish or rerun the Web App CI workflow for that commit before retrying the installation. See the developers [Web App](../developers/webapp.md) documentation for details.
+
+### Non-Interactive Installation
+
+For automated, scripted, CI or GUI-driven installations you can run the installer **without any interactive prompts**. All options are supplied either as environment variables or through a flat `KEY=VALUE` config file passed with `--config <file>`.
+
+> [!NOTE]
+> Behavior in non-interactive mode:
+>
+> * An existing installation does **not** abort the installer. It is backed up (`EXISTING_INSTALL_ACTION=backup`, the default) or removed (`EXISTING_INSTALL_ACTION=remove`) first.
+> * The welcome and the final reboot prompts are skipped. The calling process is responsible for rebooting the Pi afterwards (e.g. `sudo reboot`).
+> * If `ENABLE_RFID_READER=true` (the default), you **must** set `RFID_READER_MODULE` to one of the supported reader modules, otherwise the installer aborts.
+>
+
+#### Config file
+
+The config file is a simple `KEY=VALUE` file — no YAML parser is needed on the Pi. Create it on your computer and copy it to the Pi, or create it directly in your SSH session:
+
+```bash
+cd
+cat > install_config.env <<'EOF'
+GIT_USER=MiczFlor
+GIT_BRANCH=future3/main
+ENABLE_STATIC_IP=false
+DISABLE_IPv6=true
+ENABLE_AUTOHOTSPOT=false
+DISABLE_BLUETOOTH=true
+DISABLE_ONBOARD_AUDIO=true
+ENABLE_RFID_READER=true
+RFID_READER_MODULE=pn532_i2c_py532
+ENABLE_SAMBA=false
+ENABLE_WEBAPP=true
+ENABLE_KIOSK_MODE=false
+UPDATE_RASPI_OS=false
+EXISTING_INSTALL_ACTION=backup
+EOF
+```
+
+Run the installer with the config file (`--config` implies non-interactive mode):
+
+```bash
+cd; bash <(wget -qO- https://raw.githubusercontent.com/MiczFlor/RPi-Jukebox-RFID/future3/main/installation/install-jukebox.sh) --config "$HOME/install_config.env"
+```
+
+Alternatively, pass the options as environment variables and enable non-interactive mode with the `--non-interactive` flag:
+
+```bash
+cd; NON_INTERACTIVE=true ENABLE_RFID_READER=false bash <(wget -qO- https://raw.githubusercontent.com/MiczFlor/RPi-Jukebox-RFID/future3/main/installation/install-jukebox.sh)
+```
+
+Both ways can be combined with the branch/fork variables from the [Development](#development) section:
+
+```bash
+cd; GIT_USER='your-github-user' GIT_BRANCH='feature/my-change' bash <(wget -qO- https://raw.githubusercontent.com/MiczFlor/RPi-Jukebox-RFID/future3/develop/installation/install-jukebox.sh) --config "$HOME/install_config.env"
+```
+
+#### Run from a local checkout
+
+Developers who have the repository checked out can start the installer directly from the local copy instead of piping it from GitHub:
+
+```bash
+cd ~/RPi-Jukebox-RFID
+bash installation/install-jukebox.sh --config ~/install_config.env
+```
+
+Environment-variable only variant:
+
+```bash
+cd ~/RPi-Jukebox-RFID
+NON_INTERACTIVE=true ENABLE_RFID_READER=false bash installation/install-jukebox.sh
+```
+
+Install your own fork or feature branch:
+
+```bash
+cd ~/RPi-Jukebox-RFID
+GIT_USER='your-github-user' GIT_BRANCH='feature/my-change' ENABLE_RFID_READER=false bash installation/install-jukebox.sh --non-interactive
+```
+
+> [!NOTE]
+> The installer always downloads the installation source from GitHub for the configured `GIT_USER`/`GIT_BRANCH` and installs it to `~/RPi-Jukebox-RFID` — running the script from a local checkout does not change that. To test your own fork or feature branch, set `GIT_USER`/`GIT_BRANCH` accordingly (the changes must be pushed). This is the same flow the CI uses in `ci/installation/run_install_noninteractive.sh`.
+
+#### Available options
+
+Every option below is a plain shell variable. Values set via the config file or the environment are kept; anything unset falls back to the listed default.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `GIT_USER` | `MiczFlor` | GitHub user/organisation the source is downloaded from |
+| `GIT_BRANCH` | `future3/main` | Branch to install |
+| `GIT_USE_SSH` | `false` | Use SSH instead of HTTPS to fetch the source |
+| `ENABLE_STATIC_IP` | `true` | Configure a static IP address |
+| `DISABLE_IPv6` | `true` | Disable IPv6 |
+| `ENABLE_AUTOHOTSPOT` | `false` | Enable the WiFi autohotspot fallback service |
+| `AUTOHOTSPOT_PROFILE` | `Phoniebox_Hotspot` | Autohotspot profile name |
+| `AUTOHOTSPOT_SSID` | profile name | Autohotspot SSID |
+| `AUTOHOTSPOT_PASSWORD` | `PlayItLoud!` | Autohotspot password |
+| `AUTOHOTSPOT_IP` | `10.0.0.1` | Autohotspot IP address |
+| `AUTOHOTSPOT_COUNTRYCODE` | `DE` | Autohotspot WiFi country code |
+| `DISABLE_BLUETOOTH` | `true` | Disable Bluetooth |
+| `DISABLE_BOOT_SCREEN` | `true` | Disable the boot splash screen |
+| `DISABLE_BOOT_LOGS_PRINT` | `true` | Disable boot log output |
+| `SETUP_MPD` | `true` | Set up MPD (Music Player Daemon) |
+| `ENABLE_MPD_OVERWRITE_INSTALL` | `true` | Overwrite an existing MPD configuration |
+| `UPDATE_RASPI_OS` | `false` | Run `apt-get full-upgrade` and `autoremove` |
+| `ENABLE_RFID_READER` | `true` | Set up an RFID reader |
+| `RFID_READER_MODULE` | – | Reader module, e.g. `pn532_i2c_py532`, `mfrc522_i2c`, `rc522_spi`, `rdm6300_serial`, `generic_usb`, `generic_nfcpy` (required when `ENABLE_RFID_READER=true`) |
+| `ENABLE_SAMBA` | `false` | Enable Samba network shares |
+| `ENABLE_WEBAPP` | `true` | Install the Web App |
+| `ENABLE_WEBAPP_PROD_DOWNLOAD` | `release-only` | Web App bundle download mode (`true` or `release-only`) |
+| `ENABLE_KIOSK_MODE` | `false` | Launch the Web App in kiosk mode on boot |
+| `DISABLE_ONBOARD_AUDIO` | `false` | Disable the Pi's on-chip audio (recommended with external sound cards) |
+| `HIFIBERRY_BOARD` | – | HiFiBerry HAT to enable, e.g. `hifiberry-dac`, `hifiberry-dacplus` |
+| `EXISTING_INSTALL_ACTION` | `backup` | Handling of an existing installation: `backup` or `remove` |
+
+The installer prints the log file path to the console (e.g. `INSTALLATION_LOGFILE=/home/pi/INSTALL-1234567890.log`) so a calling process can follow the installation live — see [Logs](#logs) below.
 
 ### Logs
 
