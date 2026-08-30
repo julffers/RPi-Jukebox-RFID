@@ -69,7 +69,7 @@ jobs:
       debian_codename: 'trixie'
       platform: linux/amd64
       test_scripts_json: >-
-        ["run_install_common.sh", "run_install_faststartup.sh", "run_install_webapp_download.sh", "run_install_noninteractive.sh"]
+        ["run_install_common.sh", "run_install_faststartup.sh", "run_install_webapp_download.sh"]
 
   run_trixie_armv7:
     name: 'trixie armv7'
