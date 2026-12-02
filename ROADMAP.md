@@ -56,7 +56,7 @@ Version 3 muss mindestens so gut abschneiden wie Version 2.
 - [x] Links in Web App, Fehlerseiten, README und Installationsdoku auf den Fork umgestellt
 - [x] Coveralls-Upload nicht mehr build-relevant (Fork ist dort nicht registriert)
 - [x] Dependabot für Docker auf die tatsächlichen Dockerfile-Verzeichnisse gerichtet
-- [ ] Erster CI-Lauf auf dem Fork grün, Web-App-Bundle wird veröffentlicht
+- [x] Erster CI-Lauf auf dem Fork grün, Web-App-Bundle wird veröffentlicht
 
 ## Phase 1: Verlässliche Basis
 
