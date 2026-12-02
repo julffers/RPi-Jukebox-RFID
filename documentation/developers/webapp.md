@@ -85,7 +85,8 @@ endpoint; RPC and other JSON requests retain their 1 MiB limit.
 
 The old ZeroMQ-over-WebSocket endpoints on ports `5556` and `5557` were
 intentionally removed. Native ZeroMQ clients remain wire-compatible on TCP RPC
-port `5555` and publishing port `5558`.
+port `5555` and publishing port `5558`. Both listen on `127.0.0.1` by default
+(`rpc.bind_address` and `publishing.bind_address` in `jukebox.yaml`).
 
 ## Checks and production build
 

@@ -94,11 +94,16 @@ playermpd:
   # Must be one of: 'none', 'next', 'rewind':
   stopped_next_action: next
 rpc:
+  # ZeroMQ RPC for native clients (e.g. run_rpc_tool.py). There is no authentication:
+  # keep 127.0.0.1 unless you trust every device in your network. Use 0.0.0.0 for all interfaces.
+  bind_address: 127.0.0.1
   tcp_port: 5555
 api:
   bind_address: 127.0.0.1
   port: 5556
 publishing:
+  # ZeroMQ event publishing for native clients. Same security note as for rpc.bind_address
+  bind_address: 127.0.0.1
   # Setting the port number to 0 disables external TCP publishing
   tcp_port: 5558
 rfid:
