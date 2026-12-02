@@ -229,6 +229,19 @@
         "single": "Single track",
         "single-help": "Stop after the current track. Together with repeat, the track is repeated.",
         "error": "The playback options could not be loaded or saved."
+      },
+      "streams": {
+        "open": "Web radio / podcast",
+        "title": "Add web radio or podcast",
+        "kind": "Type",
+        "stream": "Web radio",
+        "podcast": "Podcast",
+        "name": "Name (becomes the folder name)",
+        "url": "Address (URL)",
+        "url-help-stream": "Address of the stream, e.g. https://example.com/stream.mp3. Several addresses: one per line.",
+        "url-help-podcast": "Address of the podcast feed (RSS). Several feeds: one per line.",
+        "invalid-url": "Please enter web addresses starting with http:// or https://.",
+        "create": "Add"
       }
     },
     "albums": {

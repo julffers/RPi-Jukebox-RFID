@@ -229,6 +229,19 @@
         "single": "Einzeltitel",
         "single-help": "Nach dem aktuellen Titel anhalten. Zusammen mit Wiederholen wird der Titel wiederholt.",
         "error": "Die Wiedergabe-Optionen konnten nicht geladen oder gespeichert werden."
+      },
+      "streams": {
+        "open": "Webradio / Podcast",
+        "title": "Webradio oder Podcast hinzufügen",
+        "kind": "Art",
+        "stream": "Webradio",
+        "podcast": "Podcast",
+        "name": "Name (wird zum Ordnernamen)",
+        "url": "Adresse (URL)",
+        "url-help-stream": "Adresse des Streams, z. B. https://example.com/stream.mp3. Mehrere Adressen: eine pro Zeile.",
+        "url-help-podcast": "Adresse des Podcast-Feeds (RSS). Mehrere Feeds: einer pro Zeile.",
+        "invalid-url": "Bitte Webadressen angeben, die mit http:// oder https:// beginnen.",
+        "create": "Hinzufügen"
       }
     },
     "albums": {

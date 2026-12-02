@@ -19,6 +19,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import CreateNewFolderIcon from '@mui/icons-material/CreateNewFolder';
 import DeleteIcon from '@mui/icons-material/Delete';
 import DriveFolderUploadIcon from '@mui/icons-material/DriveFolderUpload';
+import RadioIcon from '@mui/icons-material/Radio';
 import TuneIcon from '@mui/icons-material/Tune';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
 
@@ -33,6 +34,7 @@ const actionButtonSx = {
 const LibraryActions = ({
   isSelecting,
   selectedCount,
+  onAddStream,
   onCancelSelection,
   onCreateFolder,
   onDeleteSelected,
@@ -154,6 +156,16 @@ const LibraryActions = ({
             >
               {t('library.folders.manager.create-folder')}
             </Button>
+            {onAddStream &&
+              <Button
+                onClick={onAddStream}
+                startIcon={<RadioIcon />}
+                sx={actionButtonSx}
+                variant="outlined"
+              >
+                {t('library.folders.streams.open')}
+              </Button>
+            }
             <Button
               onClick={onStartSelection}
               startIcon={<CheckBoxIcon />}

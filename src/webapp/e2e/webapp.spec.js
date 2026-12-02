@@ -16,7 +16,9 @@ const rpcResults = {
       type: 'file',
     },
   ],
+  get_folder_settings: { resume: true, shuffle: false, loop: false, single: false },
   get_ip_address: '192.168.1.42',
+  get_second_swipe_action: 'toggle',
   get_outputs: {
     active_sink: 'speaker',
     sink_list: [
@@ -546,3 +548,29 @@ test('timer settings follow authoritative backend state', async ({ page }) => {
     call.plugin === 'timer_shutdown' && call.method === 'cancel'
   ))).toHaveLength(1);
 });
+
+test('folder playback options are saved for the open folder', async ({ page }) => {
+  const { rpcCalls } = await mockBackend(page);
+  await page.goto('/#/library/folders/Music%2FRock');
+
+  await page.getByRole('button', { name: 'Playback options' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByRole('switch', { name: 'Resume' })).toBeChecked();
+  await dialog.getByRole('switch', { name: 'Shuffle' }).click();
+
+  await expect.poll(() => rpcCalls.find(call => call.method === 'set_folder_settings')?.kwargs)
+    .toEqual({ folder: 'Music/Rock', shuffle: true });
+});
+
+test('second swipe action can be changed in the settings', async ({ page }) => {
+  const { rpcCalls } = await mockBackend(page);
+  await page.goto('/#/settings');
+
+  const ignore = page.getByRole('radio', { name: 'Ignore the card' });
+  await expect(page.getByRole('radio', { name: 'Toggle pause / play' })).toBeChecked();
+  await ignore.click();
+
+  await expect.poll(() => rpcCalls.find(call => call.method === 'set_second_swipe_action')?.kwargs)
+    .toEqual({ action: 'nothing' });
+});
+

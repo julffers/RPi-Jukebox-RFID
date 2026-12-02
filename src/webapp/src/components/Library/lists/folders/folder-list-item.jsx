@@ -16,6 +16,15 @@ import request from '../../../../utils/request';
 import FolderLink from './folder-link';
 import FolderTypeAvatar from './folder-type-avatar';
 
+// Streams, podcasts and playlists are played through their folder, like a folder card in Version 2:
+// the folder's content (e.g. livestream.txt) becomes the playlist, and folder options and second swipe apply.
+const CONTENT_FILE_TYPES = ['stream', 'podcast', 'playlist'];
+
+export const parentFolder = (relpath) => {
+  const parts = relpath.split('/');
+  return parts.length > 1 ? parts.slice(0, -1).join('/') : './';
+};
+
 const FolderListItem = ({
   folder,
   isManagementSelecting,
@@ -31,9 +40,11 @@ const FolderListItem = ({
     switch(type) {
       case 'directory': return request('play_folder', { folder: relpath, recursive: true });
       case 'file': return request('play_single', { song_url: relpath });
-      // TODO: Add missing Podcast
-      // TODO: Add missing Stream
-      default: return;
+      default:
+        if (CONTENT_FILE_TYPES.includes(type)) {
+          return request('play_folder', { folder: parentFolder(relpath), recursive: false });
+        }
+        return;
     }
   }
 
@@ -42,9 +53,11 @@ const FolderListItem = ({
       // play_card (not play_folder) enables the second swipe action for folder cards
       case 'directory': return registerMusicToCard('play_card', { folder: relpath, recursive: true });
       case 'file': return registerMusicToCard('play_single', { song_url: relpath });
-      // TODO: Add missing Podcast
-      // TODO: Add missing Stream
-      default: return;
+      default:
+        if (CONTENT_FILE_TYPES.includes(type)) {
+          return registerMusicToCard('play_card', { folder: parentFolder(relpath), recursive: false });
+        }
+        return;
     }
   }
 

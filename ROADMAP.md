@@ -109,11 +109,12 @@ Leistung
   Play/Pause startet im gestoppten Zustand, neue Option `nothing` (Karte ignorieren wie in Version 2)
 - [x] Second Swipe per RPC einstellbar (`get_second_swipe_action`, `set_second_swipe_action`)
 - [x] Second Swipe in der Web App einstellbar (Einstellungen)
-- [ ] Podcasts und Streams in der Web App abspielen und Karten zuweisen
-- [ ] Wiedergabe ab Position in der Playlist (Upstream [#2702](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2702))
-- [ ] Nächster/vorheriger Ordner (Upstream [#2719](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2719))
-- [ ] Cover-Cache: Kollisionen und Leistung (Upstream [#2712](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2712), [#2701](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2701), [#2707](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2707))
-- [ ] Web App hängt nicht mehr (Upstream [#2676](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2676))
+- [x] Podcasts und Streams in der Web App abspielen und Karten zuweisen (über ihren Ordner, wie Ordnerkarten in v2)
+- [x] Webradio- und Podcast-Ordner in der Web App anlegen (`livestream.txt`, `podcast.txt` wie in v2)
+- [x] Wiedergabe ab Position in der Playlist per RPC (Upstream [#2702](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2702))
+- [x] Nächster/vorheriger Ordner als Befehl und Karte (Idee aus Upstream [#2719](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2719), neu umgesetzt)
+- [x] Cover-Cache: Kollisionen und Leistung (Upstream [#2712](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2712), [#2701](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2701), [#2707](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2707))
+- [x] Web App hängt nicht mehr: MPD-Timeout, Warnung bei langsamen Aufrufen (aus Upstream [#2676](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2676), der Rest ist durch die HTTP-API überholt)
 
 ## Phase 2b: Übernahme der Daten aus Version 2
 

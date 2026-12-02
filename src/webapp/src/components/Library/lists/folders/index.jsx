@@ -14,6 +14,7 @@ import {
 } from "@mui/material";
 
 import { listLibraryEntries } from '../../../../utils/library-api';
+import AddStreamDialog from './add-stream-dialog';
 import CreateFolderDialog from './create-folder-dialog';
 import DeleteEntriesDialog from './delete-entries-dialog';
 import FolderSettingsDialog from './folder-settings-dialog';
@@ -42,6 +43,7 @@ const Folders = ({
   const [reloadNumber, setReloadNumber] = useState(0);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [settingsDialogOpen, setSettingsDialogOpen] = useState(false);
+  const [streamDialogOpen, setStreamDialogOpen] = useState(false);
   const [deleteEntries, setDeleteEntries] = useState([]);
   const [operationWarning, setOperationWarning] = useState('');
   const [isManagementSelecting, setIsManagementSelecting] = useState(false);
@@ -130,6 +132,11 @@ const Folders = ({
     reloadFolder();
   };
 
+  const streamCreated = () => {
+    setStreamDialogOpen(false);
+    reloadFolder();
+  };
+
   const handleDrop = async (event) => {
     event.preventDefault();
     setIsDragging(false);
@@ -172,6 +179,7 @@ const Folders = ({
       {!isSelecting &&
         <LibraryActions
           isSelecting={isManagementSelecting}
+          onAddStream={() => setStreamDialogOpen(true)}
           onCancelSelection={cancelSelection}
           onCreateFolder={() => setCreateDialogOpen(true)}
           onDeleteSelected={deleteSelected}
@@ -226,6 +234,12 @@ const Folders = ({
           open={settingsDialogOpen}
         />
       }
+      <AddStreamDialog
+        folder={currentFolder}
+        onClose={() => setStreamDialogOpen(false)}
+        onCreated={streamCreated}
+        open={streamDialogOpen}
+      />
       <DeleteEntriesDialog
         entries={deleteEntries}
         onClose={() => setDeleteEntries([])}

@@ -43,3 +43,30 @@ test('tapping a folder plays it recursively', async () => {
     { folder: 'Kids/Stories', recursive: true },
   );
 });
+
+test.each([
+  ['stream', 'Radio/Kinderradio/livestream.txt', 'Radio/Kinderradio'],
+  ['podcast', 'Kakadu/podcast.txt', 'Kakadu'],
+  ['playlist', 'mix.m3u', './'],
+])('a %s plays and is assigned through its folder', async (type, relpath, folderPath) => {
+  const user = userEvent.setup();
+  const entry = { type, name: relpath.split('/').pop(), relpath };
+  const registerMusicToCard = vi.fn();
+  const { unmount } = render(
+    <MemoryRouter>
+      <FolderListItem folder={entry} />
+    </MemoryRouter>,
+  );
+
+  await user.click(screen.getByText(entry.name));
+  expect(request).toHaveBeenCalledWith('play_folder', { folder: folderPath, recursive: false });
+  unmount();
+
+  render(
+    <MemoryRouter>
+      <FolderListItem folder={entry} isSelecting registerMusicToCard={registerMusicToCard} />
+    </MemoryRouter>,
+  );
+  await user.click(screen.getByText(entry.name));
+  expect(registerMusicToCard).toHaveBeenCalledWith('play_card', { folder: folderPath, recursive: false });
+});
