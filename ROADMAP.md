@@ -52,31 +52,33 @@ geplanten Funktionen enthält.
 
 Testinfrastruktur
 
-- [ ] Python-Testsuite läuft als Gesamtlauf grün (Tests ersetzen `jukebox.publishing` prozessweit)
-- [ ] Tests für Kartendatenbank, MPD-Backend und Playlist-Erzeugung
+- [x] Python-Testsuite läuft als Gesamtlauf grün (Tests ersetzten `jukebox.publishing` prozessweit)
+- [x] Tests für Kartendatenbank, MPD-Statusabfrage, `play_folder` und Playlist-Erzeugung
+- [ ] Tests für RFID-Leser-Thread und Second Swipe im MPD-Backend (mit Phase 2)
 
 Backend-Fehler
 
-- [ ] MPD-Statusabfrage überlebt MPD-Fehler (stirbt derzeit dauerhaft beim ersten Fehler)
-- [ ] Player-Status wird nicht ohne Sperre zwischen Threads geteilt
-- [ ] Status wird nur bei Änderung veröffentlicht (derzeit alle 250 ms)
-- [ ] `register_card` speichert `kwargs` statt `args`
-- [ ] Podcasts: Timeout beim Abruf, korrekte Zeichensatz-Erkennung, Podcast-URLs in m3u
-- [ ] Ordner mit Symlinks außerhalb der Bibliothek spielen wieder ab
-- [ ] Warteschlange wird erst geleert, wenn die neue Playlist erfolgreich erstellt wurde
-- [ ] Player-Status und Konfiguration werden nicht nur beim sauberen Herunterfahren gespeichert
-- [ ] RDM6300-Setup-Skript: Syntaxfehler und Pfad `/boot/firmware/config.txt`
+- [x] MPD-Statusabfrage überlebt MPD-Fehler (starb dauerhaft beim ersten Fehler)
+- [x] Player-Status wird als unveränderliche Momentaufnahme an andere Threads gegeben
+- [x] Status wird nur bei Änderung veröffentlicht (vorher alle 250 ms)
+- [x] `register_card` speichert `kwargs` statt `args`
+- [x] Podcasts: Timeout beim Abruf, Zeichensatz-Fallback, Podcast-URLs in m3u, einzeilige Feeds
+- [x] Ordner mit Symlinks außerhalb der Bibliothek spielen wieder ab (`..` bleibt verboten)
+- [x] Warteschlange wird erst geleert, wenn die neue Playlist erfolgreich erstellt wurde
+- [x] Player-Status und Konfiguration werden laufend gespeichert, alle Zustandsdateien atomar
+- [x] RDM6300-Setup-Skript: Syntaxfehler und Pfad `/boot/firmware/config.txt`
 
 Web-App-Fehler
 
-- [ ] Ordner-Karten nutzen `play_card` (Second Swipe) und spielen Unterordner ab
-- [ ] Karten mit Aliasen außerhalb der Web-App-Liste lassen sich bearbeiten
+- [x] Ordner-Karten nutzen `play_card` (Second Swipe) und spielen Unterordner ab
+- [x] Karten mit Aktionen, die die Web App nicht kennt, werden angezeigt und lassen sich ersetzen
 
 Sicherheit
 
-- [ ] ZeroMQ-RPC und -Publisher nur noch an `localhost` binden (Standard), extern per Konfiguration
-- [ ] Musikbibliothek beim Start nicht mehr weltweit beschreibbar machen
-- [ ] Konsolen-Logging im Dienstbetrieb auf `WARNING`
+- [x] ZeroMQ-RPC und -Publisher nur noch an `localhost` binden (Standard), extern per Konfiguration
+- [x] Rechte der Musikbibliothek beim Start nur noch ändern, wo sie abweichen (weniger SD-Schreibzugriffe)
+  - Entscheidung: gemeinsame Schreibrechte bleiben, weil Jukebox, MPD und Samba unter demselben Benutzer laufen
+- [x] Konsolen-Logging im Dienstbetrieb auf `WARNING`
 
 Leistung
 
