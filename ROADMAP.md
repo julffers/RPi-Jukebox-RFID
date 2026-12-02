@@ -26,8 +26,9 @@ die v2-Karte bleibt als Rückfallebene unverändert.
 
 ### Vergleichsmessung mit Version 2
 
-Vor dem ersten v3-Test auf derselben Hardware messen, mit denselben Messgrößen wie unten.
-Version 3 muss mindestens so gut abschneiden wie Version 2.
+Zurückgestellt. Bis dahin gelten die festen Leistungsziele unten als Maßstab.
+Wird die Messung nachgeholt, dann auf derselben Hardware und mit denselben Messgrößen;
+Version 3 muss dann mindestens so gut abschneiden wie Version 2.
 
 ### Leistungsziele auf dem Zero 2 W
 
