@@ -1,4 +1,5 @@
 import os
+import stat
 from typing import (Any)
 
 
@@ -8,13 +9,20 @@ def recursive_chmod(path, mode_files, mode_dirs):
     mode_files/mode dirs can be given in octal notation e.g. 0o777
     flags from the stats module.
 
+    Only entries whose permissions differ are changed. This runs at every start-up over the whole
+    music library, and an unconditional chmod would write the metadata of every file to the SD card.
+
     Reference: https://docs.python.org/3/library/os.html#os.chmod"""
+    def _chmod_if_needed(entry_path, mode):
+        if stat.S_IMODE(os.stat(entry_path).st_mode) != mode:
+            os.chmod(entry_path, mode)
+
     # os.walk will loop through all dirs in dirpath (including top-level dir)
     # filenames are just that: list of filenames for each dir
     for dirpath, _, filenames in os.walk(path):
-        os.chmod(dirpath, mode_dirs)
+        _chmod_if_needed(dirpath, mode_dirs)
         for filename in filenames:
-            os.chmod(os.path.join(dirpath, filename), mode_files)
+            _chmod_if_needed(os.path.join(dirpath, filename), mode_files)
 
 
 def flatten(iterable):
