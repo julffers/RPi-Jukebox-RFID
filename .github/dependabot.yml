@@ -21,6 +21,8 @@ updates:
       interval: "monthly"
       
   - package-ecosystem: "docker"
-    directory: "/"
+    directories:
+      - "/docker"
+      - "/ci"
     schedule:
       interval: "monthly"

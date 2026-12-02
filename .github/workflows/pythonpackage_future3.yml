@@ -74,6 +74,8 @@ jobs:
         file: coverage.xml
         format: cobertura
         parallel: true
+        # The fork is not registered on coveralls.io; never fail the build on upload errors
+        fail-on-error: false
     - name: Lint with flake8
       run: |
         # Stop the build if linting fails
@@ -87,3 +89,4 @@ jobs:
         uses: coverallsapp/github-action@v2
         with:
           parallel-finished: true
+          fail-on-error: false

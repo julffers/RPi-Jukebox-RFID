@@ -9,7 +9,7 @@ on:
 jobs:
 
   check:
-    if: ${{ github.repository_owner == 'MiczFlor' }}
+    if: ${{ github.repository_owner == 'julffers' }}
     runs-on: ubuntu-latest
 
     outputs:

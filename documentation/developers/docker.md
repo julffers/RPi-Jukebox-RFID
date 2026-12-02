@@ -20,7 +20,7 @@ need to adapt some of those commands to your needs.
 2. Pull the Jukebox repository:
 
     ```bash
-    git clone https://github.com/MiczFlor/RPi-Jukebox-RFID.git
+    git clone https://github.com/julffers/RPi-Jukebox-RFID.git
     ```
 
 3. Create a jukebox.yaml file

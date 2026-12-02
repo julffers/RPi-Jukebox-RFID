@@ -77,7 +77,7 @@ Typically these steps need to be considered
         echo "webapp-build-$(git rev-parse --short=10 HEAD).tar.gz"
         ```
 
-    - Go to the [GitHub Release page](https://github.com/MiczFlor/RPi-Jukebox-RFID/releases) for the branch used.
+    - Go to the [GitHub Release page](https://github.com/julffers/RPi-Jukebox-RFID/releases) for the branch used.
     - Under "Assets", find the bundle with exactly that name and copy its URL. If it is missing, stop and publish or rerun the `Test Build Web App v3` workflow for the commit. Do not use a bundle with a different commit suffix.
     - Backup the current Web App build:
 

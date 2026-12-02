@@ -9,7 +9,7 @@ MPD_CONF_PATH="${HOME}/.config/mpd/mpd.conf"
 # The default upstream user, release branch, and develop branch
 # These are used to prepare the repo for developers
 # but are not relevant for "production" checkouts
-GIT_UPSTREAM_USER=${GIT_UPSTREAM_USER:-MiczFlor}
+GIT_UPSTREAM_USER=${GIT_UPSTREAM_USER:-julffers}
 GIT_BRANCH_RELEASE=${GIT_BRANCH_RELEASE:-future3/main}
 GIT_BRANCH_DEVELOP=${GIT_BRANCH_DEVELOP:-future3/develop}
 
