@@ -52,7 +52,7 @@ const SelectPlayMusic = ({
       }
       <Grid size={12}>
         {command === 'play_album' && <SelectedAlbum values={values} />}
-        {command === 'play_folder' && <SelectedFolder values={values} />}
+        {['play_card', 'play_folder'].includes(command) && <SelectedFolder values={values} />}
         {command === 'play_single' && <SelectedSingle values={values} />}
       </Grid>
 

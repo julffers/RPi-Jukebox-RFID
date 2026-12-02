@@ -39,7 +39,8 @@ const FolderListItem = ({
 
   const registerItemToCard = () => {
     switch(type) {
-      case 'directory': return registerMusicToCard('play_folder', { folder: relpath, recursive: true });
+      // play_card (not play_folder) enables the second swipe action for folder cards
+      case 'directory': return registerMusicToCard('play_card', { folder: relpath, recursive: true });
       case 'file': return registerMusicToCard('play_single', { song_url: relpath });
       // TODO: Add missing Podcast
       // TODO: Add missing Stream

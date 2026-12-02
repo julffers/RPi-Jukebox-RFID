@@ -75,11 +75,19 @@ const commands = {
     method: 'play_single',
     argKeys: ['song_url', 'provider']
   },
+  play_card: {
+    _package: 'player',
+    plugin: 'ctrl',
+    method: 'play_card',
+    argKeys: ['folder', 'recursive'],
+    argDefaults: { recursive: true },
+  },
   play_folder: {
     _package: 'player',
     plugin: 'ctrl',
     method: 'play_folder',
-    argKeys: ['folder']
+    argKeys: ['folder', 'recursive'],
+    argDefaults: { recursive: true },
   },
   play_album: {
     _package: 'player',

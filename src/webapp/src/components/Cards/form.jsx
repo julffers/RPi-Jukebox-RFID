@@ -24,6 +24,16 @@ const InfoNoCardSwiped = () => {
   );
 };
 
+const InfoUnsupportedAction = ({ func }) => {
+  const { t } = useTranslation();
+
+  return (
+    <Typography sx={{ marginBottom: '20px' }}>
+      {`ℹ️ ${t('cards.edit.unsupported-action', { func })}`}
+    </Typography>
+  );
+};
+
 const CardsForm = ({
   title,
   cardId,
@@ -53,6 +63,9 @@ const CardsForm = ({
             <CardContent>
               {cardId &&
                 <>
+                  {actionData.unsupported &&
+                    <InfoUnsupportedAction func={actionData.unsupported} />
+                  }
                   <Grid container sx={{ alignItems: 'center' }}>
                     <ControlsSelector
                       actionData={actionData}

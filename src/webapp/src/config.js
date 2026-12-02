@@ -31,6 +31,7 @@ const JUKEBOX_ACTIONS_MAP = {
   play_music: {
     commands: {
       play_album: {},
+      play_card: {},
       play_folder: {},
       play_single: {},
     }

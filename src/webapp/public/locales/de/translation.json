@@ -57,6 +57,7 @@
         "play-music": {
           "commands": {
             "play_album": "Ausgewähltes Album",
+            "play_card": "Ausgewählter Ordner",
             "play_folder": "Ausgewählter Ordner",
             "play_single": "Ausgewählter Song"
           },
@@ -105,7 +106,8 @@
       }
     },
     "edit": {
-      "edit-card": "Karte bearbeiten"
+      "edit-card": "Karte bearbeiten",
+      "unsupported-action": "Diese Karte führt „{{func}}“ aus. Diese Aktion lässt sich hier nicht bearbeiten. Wähle eine neue Aktion, um sie zu ersetzen, oder lösche die Karte."
     },
     "form": {
       "no-card-swiped": "Bitte scanne eine Karte um einen ID zu erhalten. Diese wird dann zur Registrierung einer neuen Aktion verwendet.",

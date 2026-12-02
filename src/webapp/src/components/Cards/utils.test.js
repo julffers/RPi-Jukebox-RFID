@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import commands from '../../commands';
 import {
   buildActionData,
+  findActionByCommand,
   getArgsValues,
 } from './utils';
 
@@ -65,4 +66,27 @@ test('player card contracts preserve provider-qualified content', () => {
     undefined,
     undefined,
   ]);
+});
+
+test('folder cards keep the recursive flag and default it to true', () => {
+  for (const command of ['play_card', 'play_folder']) {
+    expect(commands[command].argKeys).toEqual(['folder', 'recursive']);
+
+    const legacy = buildActionData('play_music', command, ['Stories']);
+    expect(getArgsValues(legacy)).toEqual(['Stories', true]);
+
+    const fromLibrary = buildActionData('play_music', command, {
+      folder: 'Stories',
+      recursive: true,
+    });
+    expect(getArgsValues(fromLibrary)).toEqual(['Stories', true]);
+
+    const flat = buildActionData('play_music', command, ['Stories', false]);
+    expect(getArgsValues(flat)).toEqual(['Stories', false]);
+  }
+});
+
+test('play_card cards are found as music cards', () => {
+  expect(findActionByCommand('play_card')).toBe('play_music');
+  expect(findActionByCommand('no_such_alias')).toBeUndefined();
 });

@@ -55,3 +55,20 @@ test('saving a legacy timer card submits restart=true', async () => {
     });
   });
 });
+
+test('save is disabled until an action command is chosen', async () => {
+  request.mockClear();
+  render(
+    <MemoryRouter initialEntries={['/cards/123/edit']}>
+      <Routes>
+        <Route
+          path="/cards/:cardId/edit"
+          element={<ActionsControls actionData={{ unsupported: 'player.ctrl.custom()' }} cardId="123" />}
+        />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+  expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  expect(request).not.toHaveBeenCalledWith('registerCard', expect.anything());
+});

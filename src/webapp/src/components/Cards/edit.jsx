@@ -22,13 +22,19 @@ const CardsEdit = () => {
         if (result && result[cardId]) {
           const {
             action: { args },
-            from_alias: command
+            from_alias: command,
+            func,
           } = result[cardId];
 
-          const action = findActionByCommand(command);
-          const actionData = buildActionData(action, command, args);
+          const action = command && findActionByCommand(command);
 
-          setActionData(actionData);
+          // Cards with an action the Web App cannot edit (no alias, or an alias not
+          // offered here) keep their action until the user picks a new one.
+          setActionData(
+            action
+              ? buildActionData(action, command, args)
+              : { unsupported: func || command || '?' }
+          );
         }
 
         if (error) {

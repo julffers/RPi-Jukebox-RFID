@@ -57,6 +57,7 @@
         "play-music": {
           "commands": {
             "play_album": "Selected album",
+            "play_card": "Selected folder",
             "play_folder": "Selected folder",
             "play_single": "Selected song"
           },
@@ -105,7 +106,8 @@
       }
     },
     "edit": {
-      "edit-card": "Edit card"
+      "edit-card": "Edit card",
+      "unsupported-action": "This card runs “{{func}}”. This action cannot be edited here. Choose a new action to replace it, or delete the card."
     },
     "form": {
       "no-card-swiped": "Please swipe a card to receive an ID which will be used to register a new action.",

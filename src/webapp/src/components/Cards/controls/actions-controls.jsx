@@ -24,8 +24,9 @@ const ActionsControls = ({
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   const handleRegisterCard = async () => {
-    const args = getArgsValues(actionData);
     const { command: cmd_alias } = getActionAndCommand(actionData);
+    if (!cmd_alias) return;
+    const args = getArgsValues(actionData);
 
     const kwargs = {
       card_id: cardId.toString(),
@@ -73,6 +74,7 @@ const ActionsControls = ({
         }
         <Button
           color="primary"
+          disabled={!getActionAndCommand(actionData).command}
           onClick={() => handleRegisterCard(cardId)}
           size="small"
         >
