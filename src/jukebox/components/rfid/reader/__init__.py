@@ -113,7 +113,8 @@ class ReaderRunner(threading.Thread):
         cfg_removal_action = cfg_rfid.getn('rfid', 'readers', reader_cfg_key,
                                            'place_not_swipe', 'card_removal_action', default=None)
         self._default_removal_action = utils.decode_rpc_command(cfg_removal_action, self._logger)
-        self._logger.debug(f"Decoded removal action: {utils.rpc_call_to_str(self._default_removal_action)}")
+        if self._default_removal_action is not None:
+            self._logger.debug(f"Decoded removal action: {utils.rpc_call_to_str(self._default_removal_action)}")
 
         if self._cfg_place_not_swipe is True and self._default_removal_action is None:
             self._logger.warning('Option place_not_swipe activated, but no card removal action specified. '

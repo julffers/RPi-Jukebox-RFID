@@ -32,6 +32,8 @@ class FakeCardDatabase(dict):
 @pytest.fixture
 def cards(monkeypatch):
     monkeypatch.setattr(plugin, 'register', _passthrough_decorator)
+    monkeypatch.setattr(plugin, 'finalize', _passthrough_decorator)
+    monkeypatch.setattr(plugin, 'atexit', _passthrough_decorator)
     monkeypatch.setattr(plugin, 'loaded_as', lambda ignored_name: 'cards')
     monkeypatch.setattr(publishing, 'get_publisher', MagicMock(return_value=MagicMock()))
     sys.modules.pop('components.rfid.cards', None)
@@ -76,8 +78,8 @@ def test_register_card_does_not_overwrite_by_default(cards):
     assert database['0012']['alias'] == 'play'
 
 
-def test_play_random_card_only_considers_music_cards(monkeypatch):
-    import components.rfid.cards as cards_module
+def test_play_random_card_only_considers_music_cards(cards, monkeypatch):
+    cards_module, _ = cards
     entries = {
         '1': {'alias': 'shutdown'},
         '2': {'alias': 'play_card', 'args': ['Stories']},

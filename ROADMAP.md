@@ -66,7 +66,8 @@ Testinfrastruktur
 - [x] Python-Testsuite läuft als Gesamtlauf grün (Tests ersetzten `jukebox.publishing` prozessweit)
 - [x] Tests für Kartendatenbank, MPD-Statusabfrage, `play_folder` und Playlist-Erzeugung
 - [x] Tests für Second Swipe im MPD-Backend
-- [ ] Tests für den RFID-Leser-Thread
+- [x] Tests für den RFID-Leser-Thread (Same-ID-Delay, Wiederholkarten, unbekannte Karten, Stop,
+  Kartenentfernung, Tastencodes des USB-Lesers). Behoben: Absturz ohne `card_removal_action` in `rfid.yaml`
 
 Backend-Fehler
 
