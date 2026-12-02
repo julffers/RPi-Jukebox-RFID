@@ -20,7 +20,8 @@ geplanten Funktionen enthält.
 | Soundkarte | Sabrent AU-MMSA (USB, Klinke 3,5 mm) | Standard-USB-Audio über PipeWire |
 | Zubehör | USB-Hub mit Micro-USB-OTG-Adapter | nötig, da der Zero 2 W nur einen USB-Datenanschluss hat |
 
-Diese Hardware läuft bereits mit Version 2. Der Umstieg erfolgt auf einer zweiten SD-Karte,
+Diese Hardware läuft bereits mit Version 2. Genutzt werden dort Ordnerkarten für lokale Musik,
+Spotify und Webradio sowie Befehlskarten. Der Umstieg erfolgt auf einer zweiten SD-Karte,
 die v2-Karte bleibt als Rückfallebene unverändert.
 
 ### Vergleichsmessung mit Version 2
@@ -112,13 +113,28 @@ Leistung
 
 - [ ] Import-Werkzeug für eine v2-Installation (SD-Karte oder Kopie von `shared/` und `settings/`)
   - Ordnerkarten aus `shared/shortcuts/<Karten-ID>` als `play_card`
+    - Webradio (`livestream.txt`) und Podcasts (`podcast.txt`) nutzen in v3 dasselbe Dateiformat
+    - Spotify (`spotify.txt`) braucht das Spotify-Backend aus Phase 3
   - Befehlskarten aus `settings/rfid_trigger_play.conf` auf v3-Befehle abbilden, nicht abbildbare melden
   - `folder.conf` der Audio-Ordner (Resume-Position, Shuffle, Repeat)
   - globale Einstellungen: Max-/Startlautstärke, Lautstärkeschritt, Idle-Shutdown, Second-Swipe-Verhalten
   - Probelauf ohne Schreiben mit Bericht, was übernommen wird
+- [ ] Fehlende v3-Befehle für alle v2-Befehlskarten ergänzen (u. a. Stop, Mute, feste Lautstärke,
+  Spulen ±15 s, Zufallsordner/-titel, Neustart der Playlist, Sleep-Timer mit festen Zeiten)
 - [ ] Prüfen auf der Zielhardware: liefert der USB-Leser unter v3 dieselben Karten-IDs wie unter v2
 
-## Phase 3: Konfiguration über die Web App
+## Phase 3: Spotify
+
+- [ ] Spotify-Backend auf der neuen Player-Schnittstelle
+  - Ausgangspunkt: Upstream [#2699](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2699) (Web API und librespot)
+- [ ] Ordner mit `spotify.txt` (Format aus Version 2, z. B. `spotify:playlist:…`) abspielen,
+  damit importierte v2-Karten unverändert funktionieren
+- [ ] Spotify-Bibliothek in der Web App, Kartenzuweisung für Alben und Playlists
+- [ ] Second Swipe und Resume auch für Spotify
+- [ ] Installer-Option für Spotify
+- [ ] Prüfen: Voraussetzungen der Spotify-API (Premium-Konto, App-Registrierung) und Last auf dem Zero 2 W
+
+## Phase 4: Konfiguration über die Web App
 
 - [ ] Fehleranzeige und Verbindungsstatus in der Web App
 - [ ] Einstellungsseite für die wichtigsten Optionen aus `jukebox.yaml`
@@ -126,15 +142,6 @@ Leistung
 - [ ] WLAN-Konfiguration
 - [ ] Karten-Dialog: manuelle Karten-ID, Optionen pro Karte
 - [ ] Optionaler Zugriffsschutz für Web App und API
-
-## Phase 4: Spotify
-
-- [ ] Spotify-Backend auf der neuen Player-Schnittstelle
-  - Ausgangspunkt: Upstream [#2699](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2699) (Web API und librespot)
-- [ ] Spotify-Bibliothek in der Web App, Kartenzuweisung für Alben und Playlists
-- [ ] Second Swipe und Resume auch für Spotify
-- [ ] Installer-Option für Spotify
-- [ ] Prüfen: Voraussetzungen der Spotify-API (Premium-Konto, App-Registrierung) und Last auf dem Zero 2 W
 
 ## Phase 5: Installation und Update
 

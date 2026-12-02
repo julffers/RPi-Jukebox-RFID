@@ -43,7 +43,7 @@ RUN apt-get update && apt-get install -qq -y \
 
 # Generic Debian does not configure Raspberry Pi's repository, so build the lg
 # C library here instead of installing the Pi installer's `liblgpio-dev`.
-# GCC 14+ treats incompatible pointer types in the lg sources as errors.
+# GCC 14+ rejects the pointer types in the lg sources, GCC 15 defaults to C23.
 ARG LG_COMMIT=b959a17d723360e85648316757b02dbea9902feb
 ARG LG_ARCHIVE_SHA256=3554cd7e60d338b659d38579e6226c46690237d2abe69e8bd77ee7e3b6e615fe
 RUN mkdir -p /tmp/lg && cd /tmp/lg \
@@ -52,7 +52,7 @@ RUN mkdir -p /tmp/lg && cd /tmp/lg \
     && echo "${LG_ARCHIVE_SHA256}  lg.zip" | sha256sum --check --status \
     && unzip -q lg.zip \
     && cd "lg-${LG_COMMIT}" \
-    && make CC="gcc -Wno-error=incompatible-pointer-types" && make install \
+    && make CC="gcc -std=gnu17 -Wno-error=incompatible-pointer-types" && make install \
     && cd / && rm -rf /tmp/lg
 
 # Copy in the source code using the correct permissions
