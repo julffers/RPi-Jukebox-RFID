@@ -10,6 +10,8 @@ formatters:
     style: '{'
 handlers:
   console:
+    # When the Jukebox runs as systemd service, this level is raised to WARNING automatically:
+    # console output goes to the journal and would only duplicate app.log
     class: logging.StreamHandler
     level: DEBUG
     formatter: color

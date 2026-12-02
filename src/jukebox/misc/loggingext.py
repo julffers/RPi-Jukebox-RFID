@@ -30,6 +30,7 @@ Example: YAML snippet, setting WARNING as default level everywhere and DEBUG for
 > sense).
 > There can be multiple loggers per module, e.g. for special classes, to further control the amount of log output
 """
+import os
 import sys
 import logging
 import logging.config
@@ -149,6 +150,21 @@ def configure_default(level=logging.DEBUG, name='jb', with_publisher=False):
     return logger
 
 
+def running_as_systemd_service() -> bool:
+    """True if this process was started by systemd (systemd sets INVOCATION_ID for every service)"""
+    return bool(os.environ.get('INVOCATION_ID'))
+
+
+def limit_console_handlers(logger: logging.Logger, level=logging.WARNING):
+    """Raise the level of all handlers writing to stdout/stderr to at least ``level``
+
+    As a service, console output ends up in the systemd journal. It duplicates the log files and
+    causes needless writes to the SD card, so only warnings and errors are kept there."""
+    for h in logger.handlers:
+        if type(h) is logging.StreamHandler and h.level < level:
+            h.setLevel(level)
+
+
 def configure_from_file(filename=None):
     if filename is None:
         return configure_default(level=logging.WARNING)
@@ -162,6 +178,8 @@ def configure_from_file(filename=None):
         logger = configure_default(level=logging.DEBUG)
         logger.error(f"Using default fallback logger. Reason: while opening '{filename}' for logger configuration")
         logger.error(f"{e}")
+    if running_as_systemd_service():
+        limit_console_handlers(logger)
     # This enforces a fresh file for all RotatingFileHandlers at start of application
     for h in logger.handlers:
         if isinstance(h, logging.handlers.RotatingFileHandler):
