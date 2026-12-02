@@ -118,7 +118,7 @@ Leistung
 
 ## Phase 2b: Übernahme der Daten aus Version 2
 
-- [ ] Import-Werkzeug für eine v2-Installation (SD-Karte oder Kopie von `shared/` und `settings/`)
+- [x] Import-Werkzeug für eine v2-Installation (SD-Karte oder Kopie von `shared/` und `settings/`)
   - Ordnerkarten aus `shared/shortcuts/<Karten-ID>` als `play_card`
     - Webradio (`livestream.txt`) und Podcasts (`podcast.txt`) nutzen in v3 dasselbe Dateiformat
     - Spotify (`spotify.txt`) braucht das Spotify-Backend aus Phase 3
@@ -126,7 +126,9 @@ Leistung
   - `folder.conf` der Audio-Ordner (Resume-Position, Shuffle, Repeat)
   - globale Einstellungen: Max-/Startlautstärke, Lautstärkeschritt, Idle-Shutdown, Second-Swipe-Verhalten
   - Probelauf ohne Schreiben mit Bericht, was übernommen wird
-- [ ] Fehlende v3-Befehle für alle v2-Befehlskarten ergänzen (u. a. Stop, Mute, feste Lautstärke,
+  - Umgesetzt: `tools/run_import_v2.sh`, Anleitung in `documentation/builders/import-v2.md`.
+    Nicht abbildbar sind WLAN-, Aufnahme- und Playlist-Karten (`CMDPLAYCUSTOMPLS`) sowie die Mindestlautstärke
+- [x] Fehlende v3-Befehle für alle v2-Befehlskarten ergänzen (u. a. Stop, Mute, feste Lautstärke,
   Spulen ±15 s, Zufallsordner/-titel, Neustart der Playlist, Sleep-Timer mit festen Zeiten)
 - [ ] Prüfen auf der Zielhardware: liefert der USB-Leser unter v3 dieselben Karten-IDs wie unter v2
 
