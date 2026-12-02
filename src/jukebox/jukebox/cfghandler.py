@@ -16,7 +16,9 @@ Handlers are identified by their name (in the above example *global*)
 The function :func:`get_handler` is the main entry point to obtain a new or existing handler.
 """
 import copy
+import os
 import sys
+import tempfile
 import threading
 import logging
 from ruamel.yaml import YAML
@@ -322,6 +324,29 @@ def load_yaml(cfg: ConfigHandler, filename: str) -> None:
             cfg.config_dict(yaml.load(stream))
 
 
+def _write_atomic(filename: str, write) -> None:
+    """Write a file via temporary file, fsync and rename
+
+    A power loss while saving then leaves either the old or the new file, never a truncated one.
+    This matters for the card database and the main configuration."""
+    directory = os.path.dirname(os.path.abspath(filename))
+    fd, temporary = tempfile.mkstemp(prefix='.tmp-', suffix='.yaml', dir=directory)
+    try:
+        with os.fdopen(fd, 'wt') as stream:
+            write(stream)
+            stream.flush()
+            os.fsync(stream.fileno())
+        mode = os.stat(filename).st_mode & 0o777 if os.path.exists(filename) else 0o644
+        os.chmod(temporary, mode)
+        os.replace(temporary, filename)
+    except BaseException:
+        try:
+            os.unlink(temporary)
+        except OSError:
+            pass
+        raise
+
+
 def write_yaml(cfg: ConfigHandler, filename: str, only_if_changed: bool = False, *args, **kwargs) -> None:
     """
     Writes ConfigHandler data to yaml file / sys.stdout
@@ -342,8 +367,7 @@ def write_yaml(cfg: ConfigHandler, filename: str, only_if_changed: bool = False,
             if filename is sys.stdout:
                 yaml.dump(cfg._data, sys.stdout, *args, **kwargs)
             else:
-                with open(filename, 'wt') as stream:
-                    yaml.dump(cfg._data, stream, *args, **kwargs)
+                _write_atomic(filename, lambda stream: yaml.dump(cfg._data, stream, *args, **kwargs))
         else:
             logger.info(f"({cfg.name}) "
                         f"Not writing to file as data has unchanged status set (use only_if_changed=False to override)")

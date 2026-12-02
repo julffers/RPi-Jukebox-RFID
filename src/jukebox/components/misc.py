@@ -124,3 +124,5 @@ def set_app_settings(settings={}):
     """Set configuration settings for the web app."""
     for key, value in settings.items():
         cfg.setn('webapp', key, value=value)
+    # Save right away: otherwise the change is only stored on a clean shutdown
+    cfg.save(only_if_changed=True)

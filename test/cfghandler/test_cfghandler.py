@@ -99,3 +99,30 @@ if __name__ == '__main__':
     test_contains()
     test_lock()
     test_context()
+
+
+def test_save_writes_yaml_atomically_and_keeps_mode(tmp_path):
+    import os
+    from unittest.mock import patch
+
+    config_file = tmp_path / 'cards.yaml'
+    config_file.write_text('"0001":\n  alias: play\n')
+    os.chmod(config_file, 0o664)
+    handler = cfghandler.ConfigHandler('test_atomic_save')
+    handler.load(str(config_file))
+    handler.setn('0002', 'alias', value='pause')
+
+    handler.save()
+
+    assert '0002' in config_file.read_text()
+    assert os.stat(config_file).st_mode & 0o777 == 0o664
+
+    handler.setn('0003', 'alias', value='next_song')
+    with patch('ruamel.yaml.YAML.dump', side_effect=OSError('disk full')):
+        try:
+            handler.save()
+        except OSError:
+            pass
+    content = config_file.read_text()
+    assert '0002' in content and '0003' not in content
+    assert [name for name in os.listdir(tmp_path) if name.startswith('.tmp-')] == []

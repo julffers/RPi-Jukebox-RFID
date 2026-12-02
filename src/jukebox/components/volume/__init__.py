@@ -560,6 +560,11 @@ class VolumeControl:
             if max_volume < current_volume:
                 self._set_volume(pulse, max_volume)
         cfg.setn('pulse', 'soft_max_volume', value=max_volume)
+        # Save right away: otherwise the change is only stored on a clean shutdown
+        try:
+            cfg.save(only_if_changed=True)
+        except Exception as e:
+            logger.error(f"Cannot save soft max volume: {e.__class__.__name__}: {e}")
 
     @plugin.tag
     def get_soft_max_volume(self):

@@ -81,10 +81,21 @@ def polling_backend(monkeypatch, *answers, active=True):
     backend.mpd_status = {}
     backend._published_status = None
     backend._mpd_poll_ok = True
+    backend._saved_state = None
+    backend._status_saved_at = 0.0
     backend.current_folder_status = {}
-    backend.music_player_status = {'player_status': {}}
+    backend.music_player_status = SavingDict({'player_status': {}})
     backend._active = active
     return backend, publisher
+
+
+class SavingDict(dict):
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.saves = 0
+
+    def save_to_json(self):
+        self.saves += 1
 
 
 PLAYING = ({'state': 'play', 'song': '0', 'elapsed': '1.0', 'playlistlength': '2', 'volume': '50'},
@@ -205,3 +216,30 @@ def test_play_folder_replaces_queue_and_plays(monkeypatch, tmp_path):
     backend.mpd_client.addid.assert_called_once_with(str(tmp_path / 'Stories' / '01.mp3'))
     backend.mpd_client.play.assert_called_once()
     assert backend.music_player_status['player_status']['last_played_folder'] == 'Stories'
+
+
+def test_status_is_saved_on_state_changes_and_periodically_while_playing(monkeypatch):
+    import components.player.backends.mpd as mpd_module
+    clock = Mock(return_value=100.0)
+    monkeypatch.setattr(mpd_module.time, 'monotonic', clock)
+    paused = ({'state': 'pause', 'song': '0', 'elapsed': '9.0', 'playlistlength': '2'}, {'file': 'a.mp3', 'pos': '0'})
+    backend, _ = polling_backend(monkeypatch, PLAYING, PLAYING, PLAYING, paused, paused)
+    saves = backend.music_player_status
+
+    backend._mpd_status_poll()
+    assert saves.saves == 1
+
+    clock.return_value = 110.0
+    backend._mpd_status_poll()
+    assert saves.saves == 1
+
+    clock.return_value = 100.0 + backend.STATUS_SAVE_INTERVAL
+    backend._mpd_status_poll()
+    assert saves.saves == 2
+
+    backend._mpd_status_poll()
+    assert saves.saves == 3
+
+    clock.return_value = 1000.0
+    backend._mpd_status_poll()
+    assert saves.saves == 3

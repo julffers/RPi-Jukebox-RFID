@@ -23,8 +23,6 @@ filename = *.py
 extend-exclude =
     # Ignore all scratch development directories
     scratch*,
-    # Ignore dirs and files that have not been ported yet
-    */jukebox/NvManager.py
     # ignore Python venv's
     .venv/*
     # ignore node modules

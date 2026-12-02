@@ -222,6 +222,8 @@ class PlayerMPD:
         self.mpd_status = {}
         self._published_status = None
         self._mpd_poll_ok = True
+        self._saved_state = None
+        self._status_saved_at = 0.0
         self.mpd_status_poll_interval = 0.25
         self.mpd_lock = MpdLock(self.mpd_client, self.mpd_host, 6600)
         self.status_is_closing = False
@@ -300,6 +302,20 @@ class PlayerMPD:
         except Exception as e:
             logger.exception(f"MPD status poll failed: {e.__class__.__qualname__}: {e}")
 
+    #: While playing, save the playback position at least this often (seconds)
+    STATUS_SAVE_INTERVAL = 30
+
+    def _save_status_if_due(self, state):
+        """Save the player status file on every play/pause/stop change and periodically while playing
+
+        Otherwise the position is only stored on a clean shutdown and lost on a power cut.
+        The file is only written if its content has changed."""
+        now = time.monotonic()
+        if state != self._saved_state or (state == 'play' and now - self._status_saved_at >= self.STATUS_SAVE_INTERVAL):
+            self.music_player_status.save_to_json()
+            self._saved_state = state
+            self._status_saved_at = now
+
     def _read_mpd_status(self):
         """Read status and current song from MPD in one locked step. Returns None if MPD is not reachable."""
         try:
@@ -350,6 +366,7 @@ class PlayerMPD:
             self.current_folder_status["SINGLE"] = "OFF"
 
         self.mpd_status = new_status
+        self._save_status_if_due(new_status.get('state'))
         # Publish only changes. Subscribers that connect later get the last value from the publisher's cache.
         if self._active and new_status != self._published_status:
             self._publish_status(new_status)
