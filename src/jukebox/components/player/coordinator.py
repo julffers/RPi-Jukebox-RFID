@@ -216,6 +216,25 @@ class PlayerCoordinator:
         return self._call_active('resume')
 
     @plugs.tag
+    def get_folder_settings(self, folder: str):
+        """Playback options (resume, shuffle, loop, single) of a folder"""
+        return self._call_default('get_folder_settings', folder)
+
+    @plugs.tag
+    def set_folder_settings(self, folder: str, resume=None, shuffle=None, loop=None, single=None):
+        """Set playback options of a folder. Options that are not given stay as they are."""
+        return self._call_default('set_folder_settings', folder,
+                                  resume=resume, shuffle=shuffle, loop=loop, single=single)
+
+    @plugs.tag
+    def get_second_swipe_action(self):
+        return self._call_default('get_second_swipe_action')
+
+    @plugs.tag
+    def set_second_swipe_action(self, action: str):
+        return self._call_default('set_second_swipe_action', action)
+
+    @plugs.tag
     def play_card(self, folder: str, recursive: bool = False):
         with self._lock:
             backend = self._content_backend()

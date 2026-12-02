@@ -65,7 +65,8 @@ Testinfrastruktur
 
 - [x] Python-Testsuite läuft als Gesamtlauf grün (Tests ersetzten `jukebox.publishing` prozessweit)
 - [x] Tests für Kartendatenbank, MPD-Statusabfrage, `play_folder` und Playlist-Erzeugung
-- [ ] Tests für RFID-Leser-Thread und Second Swipe im MPD-Backend (mit Phase 2)
+- [x] Tests für Second Swipe im MPD-Backend
+- [ ] Tests für den RFID-Leser-Thread
 
 Backend-Fehler
 
@@ -98,12 +99,16 @@ Leistung
 
 ## Phase 2: Wiedergabe vollständig
 
-- [ ] Wiedergabe-Optionen pro Ordner: Resume, Shuffle, Repeat (Playlist und Titel)
-  - kompatibel zum `folder.conf` aus Version 2 (RESUME, SHUFFLE, LOOP, SINGLE), damit bestehende Einstellungen weiter gelten
-  - Ausgangspunkt: Upstream [#2331](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2331), [#1946](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/1946)
-- [ ] Second Swipe korrekt (abgelaufene Playlist, Album/Einzeltitel, rekursive Ordner)
-  - Ausgangspunkt: Upstream [#2452](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2452)
-- [ ] Second Swipe in der Web App einstellbar, RPC-Setter im Backend
+- [x] Wiedergabe-Optionen pro Ordner im Backend: Resume, Shuffle, Repeat (Playlist und Titel)
+  - gleiche Namen und Werte wie `folder.conf` aus Version 2 (RESUME, SHUFFLE, LOOP, SINGLE)
+  - wie in Version 2 spielt ein Ordner ohne Optionen mit allen Optionen aus, ein zu Ende gespielter Ordner
+    beginnt bei Resume wieder von vorn
+  - RPC: `get_folder_settings`, `set_folder_settings`
+- [ ] Wiedergabe-Optionen pro Ordner in der Web App
+- [x] Second Swipe korrekt: zu Ende gespielter Ordner, Album oder Einzeltitel dazwischen,
+  Play/Pause startet im gestoppten Zustand, neue Option `nothing` (Karte ignorieren wie in Version 2)
+- [x] Second Swipe per RPC einstellbar (`get_second_swipe_action`, `set_second_swipe_action`)
+- [ ] Second Swipe in der Web App einstellbar
 - [ ] Podcasts und Streams in der Web App abspielen und Karten zuweisen
 - [ ] Wiedergabe ab Position in der Playlist (Upstream [#2702](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2702))
 - [ ] Nächster/vorheriger Ordner (Upstream [#2719](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2719))

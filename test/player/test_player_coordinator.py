@@ -377,3 +377,23 @@ def test_exit_closes_all_backends_in_reverse_registration_order():
     coordinator.register_backend('second', second)
 
     assert coordinator.exit() == [sentinel.second, sentinel.first]
+
+
+def test_folder_and_second_swipe_settings_go_to_the_default_backend():
+    mpd_backend = backend_with(get_folder_settings=Mock(return_value=sentinel.options),
+                               set_folder_settings=Mock(return_value=sentinel.options),
+                               get_second_swipe_action=Mock(return_value='toggle'),
+                               set_second_swipe_action=Mock(return_value='skip'))
+    coordinator = PlayerCoordinator()
+    coordinator.register_backend('mpd', mpd_backend)
+    coordinator.register_backend('other', backend_with(), make_active=True)
+
+    assert coordinator.get_folder_settings('Stories') is sentinel.options
+    assert coordinator.set_folder_settings('Stories', resume=True) is sentinel.options
+    assert coordinator.get_second_swipe_action() == 'toggle'
+    assert coordinator.set_second_swipe_action('skip') == 'skip'
+
+    mpd_backend.get_folder_settings.assert_called_once_with('Stories')
+    mpd_backend.set_folder_settings.assert_called_once_with('Stories', resume=True, shuffle=None, loop=None,
+                                                            single=None)
+    mpd_backend.set_second_swipe_action.assert_called_once_with('skip')
