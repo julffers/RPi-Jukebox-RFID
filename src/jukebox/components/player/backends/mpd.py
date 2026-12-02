@@ -749,7 +749,7 @@ class PlayerMPD:
         return plc.playlist
 
     @plugs.tag
-    def play_folder(self, folder: str, recursive: bool = False) -> None:
+    def play_folder(self, folder: str, recursive: bool = False) -> bool:
         """
         Playback a music folder.
 
@@ -758,6 +758,7 @@ class PlayerMPD:
 
         :param folder: Folder path relative to music library path
         :param recursive: Add folder recursively
+        :return: False if the folder has nothing to play (the queue is kept)
         """
         logger.info(f"Play folder: '{folder}'")
         # Build the playlist before touching the queue and outside the MPD lock: it may fetch podcast feeds
@@ -766,7 +767,7 @@ class PlayerMPD:
         plc.parse(folder, recursive)
         if not plc.playlist:
             logger.error(f"Nothing to play in folder '{folder}'. Keeping the current queue.")
-            return
+            return False
 
         with self.mpd_lock:
             self.mpd_client.clear()
@@ -782,6 +783,7 @@ class PlayerMPD:
                 logger.error(f"{e.__class__.__qualname__}: {e} at uri {uri}")
 
             self.music_player_status['player_status']['last_played_folder'] = folder
+            self.music_player_status['player_status']['last_played_recursive'] = bool(recursive)
             self.current_folder_status = self.music_player_status['audio_folder_status'].setdefault(folder, {})
 
             options = self._folder_options(self.current_folder_status)
@@ -798,6 +800,57 @@ class PlayerMPD:
                     # e.g. streams cannot seek
                     logger.warning(f"Cannot seek to {elapsed:.1f} s ({e}), playing from the beginning of the song")
                     self.mpd_client.play(pos)
+        return True
+
+    def _sibling_folders(self, folder: str):
+        """Folders next to ``folder`` (same parent), sorted like the folder view; hidden folders are skipped"""
+        parent = os.path.dirname(folder.rstrip('/'))
+        library = os.path.expanduser(components.player.get_music_library_path())
+        try:
+            with os.scandir(os.path.join(library, parent)) as entries:
+                names = [entry.name for entry in entries
+                         if entry.is_dir(follow_symlinks=True) and not entry.name.startswith('.')]
+        except OSError as e:
+            logger.error(f"Cannot list folders in '{parent or '.'}': {e}")
+            return []
+        return [os.path.join(parent, name) for name in sorted(names, key=str.casefold)]
+
+    def _play_neighbour_folder(self, step: int):
+        player_status = self.music_player_status['player_status']
+        current = player_status.get('last_played_folder') or ''
+        recursive = player_status.get('last_played_recursive', True) if current else True
+        folders = self._sibling_folders(current)
+        if current:
+            try:
+                index = folders.index(current.rstrip('/'))
+            except ValueError:
+                logger.warning(f"Folder '{current}' not found among its neighbours, cannot navigate")
+                return None
+        else:
+            if step < 0:
+                logger.info('No folder playing, nothing before it')
+                return None
+            # Nothing playing (e.g. after start): begin with the first folder of the library
+            index = -1
+        # Skip folders without anything to play. Stop at the first or last folder, no wrap around.
+        candidates = folders[index + 1:] if step > 0 else list(reversed(folders[:index]))
+        for candidate in candidates:
+            if self.play_folder(candidate, recursive):
+                return candidate
+        logger.info(f"No {'next' if step > 0 else 'previous'} folder to play after '{current}'")
+        return None
+
+    @plugs.tag
+    def play_next_folder(self):
+        """Play the next folder next to the current one (alphabetical order). Stops at the last folder.
+
+        If nothing has been played yet, the first folder of the library starts."""
+        return self._play_neighbour_folder(1)
+
+    @plugs.tag
+    def play_prev_folder(self):
+        """Play the previous folder next to the current one (alphabetical order). Stops at the first folder."""
+        return self._play_neighbour_folder(-1)
 
     @staticmethod
     def _folder_options(folder_status) -> dict:

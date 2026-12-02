@@ -297,3 +297,49 @@ def test_set_second_swipe_action_rejects_unknown_actions(backend, config, action
     with pytest.raises(ValueError):
         backend.set_second_swipe_action(action)
     config.save.assert_not_called()
+
+
+# Next / previous folder
+
+@pytest.fixture
+def shelf(library):
+    """Folders in a parent folder, one without anything to play, one hidden"""
+    for name in ('b-Two', 'A-One', 'c-Empty', 'D-Four', '.hidden'):
+        (library / 'Shelf' / name).mkdir(parents=True)
+    for name in ('b-Two', 'A-One', 'D-Four', '.hidden'):
+        (library / 'Shelf' / name / '01.mp3').touch()
+    return library
+
+
+def test_next_folder_plays_the_next_sibling_with_the_same_recursion(backend, shelf):
+    backend.play_folder('Shelf/A-One', recursive=False)
+
+    assert backend.play_next_folder() == 'Shelf/b-Two'
+    assert backend.music_player_status['player_status']['last_played_folder'] == 'Shelf/b-Two'
+    assert backend.music_player_status['player_status']['last_played_recursive'] is False
+
+
+def test_next_folder_skips_folders_without_music_and_stops_at_the_end(backend, shelf):
+    backend.play_folder('Shelf/b-Two')
+
+    assert backend.play_next_folder() == 'Shelf/D-Four'
+    backend.mpd_client.reset_mock()
+    assert backend.play_next_folder() is None
+    backend.mpd_client.clear.assert_not_called()
+    assert backend.music_player_status['player_status']['last_played_folder'] == 'Shelf/D-Four'
+
+
+def test_prev_folder_stops_at_the_first_folder(backend, shelf):
+    backend.play_folder('Shelf/D-Four')
+
+    assert backend.play_prev_folder() == 'Shelf/b-Two'
+    assert backend.play_prev_folder() == 'Shelf/A-One'
+    assert backend.play_prev_folder() is None
+
+
+def test_without_a_playing_folder_next_starts_the_first_library_folder(backend, shelf):
+    assert backend.play_prev_folder() is None
+
+    # 'Shelf' sorts before 'Stories'; it has no music itself but is played recursively
+    assert backend.play_next_folder() == 'Shelf'
+    assert backend.music_player_status['player_status']['last_played_recursive'] is True

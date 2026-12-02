@@ -58,6 +58,27 @@ cmd_alias_definitions = {
         'plugin': 'ctrl',
         'method': 'prev',
         'ignore_card_removal_action': True},
+    'play_next_folder': {
+        'title': 'Play the next folder',
+        'note': 'The folder after the current one in the same parent folder (alphabetical order). '
+                'Stops at the last folder.',
+        'package': 'player',
+        'plugin': 'ctrl',
+        'method': 'play_next_folder',
+        'ignore_card_removal_action': True},
+    'play_prev_folder': {
+        'title': 'Play the previous folder',
+        'note': 'The folder before the current one in the same parent folder (alphabetical order). '
+                'Stops at the first folder.',
+        'package': 'player',
+        'plugin': 'ctrl',
+        'method': 'play_prev_folder',
+        'ignore_card_removal_action': True},
+    'stop': {
+        'package': 'player',
+        'plugin': 'ctrl',
+        'method': 'stop',
+        'ignore_card_removal_action': True},
     'toggle': {
         'package': 'player',
         'plugin': 'ctrl',

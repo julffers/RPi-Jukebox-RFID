@@ -130,6 +130,21 @@ const commands = {
     plugin: 'ctrl',
     method: 'next',
   },
+  stop: {
+    _package: 'player',
+    plugin: 'ctrl',
+    method: 'stop',
+  },
+  play_next_folder: {
+    _package: 'player',
+    plugin: 'ctrl',
+    method: 'play_next_folder',
+  },
+  play_prev_folder: {
+    _package: 'player',
+    plugin: 'ctrl',
+    method: 'play_prev_folder',
+  },
   toggle: {
     _package: 'player',
     plugin: 'ctrl',

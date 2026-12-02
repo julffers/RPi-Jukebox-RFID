@@ -31,7 +31,10 @@
           "prev_song": "Vorheriger Song",
           "shuffle": "Zufallswiedergabe",
           "repeat": "Wiedergabe wiederholen",
-          "toggle": "Abspielen/Pause umschalten"
+          "toggle": "Abspielen/Pause umschalten",
+          "stop": "Stopp",
+          "play_next_folder": "Nächster Ordner",
+          "play_prev_folder": "Vorheriger Ordner"
         }
       },
       "controls-selector": {

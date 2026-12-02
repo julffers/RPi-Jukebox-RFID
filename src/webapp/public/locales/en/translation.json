@@ -31,7 +31,10 @@
           "prev_song": "Previous song",
           "shuffle": "Shuffle",
           "repeat": "Repeat",
-          "toggle": "Toggle Play/Pause"
+          "toggle": "Toggle Play/Pause",
+          "stop": "Stop",
+          "play_next_folder": "Next folder",
+          "play_prev_folder": "Previous folder"
         }
       },
       "controls-selector": {

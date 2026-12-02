@@ -225,6 +225,18 @@ class PlayerCoordinator:
         return self._call_active('resume')
 
     @plugs.tag
+    def play_next_folder(self):
+        """Play the folder after the current one"""
+        with self._lock:
+            return self._call_backend(self._content_backend(), 'play_next_folder')
+
+    @plugs.tag
+    def play_prev_folder(self):
+        """Play the folder before the current one"""
+        with self._lock:
+            return self._call_backend(self._content_backend(), 'play_prev_folder')
+
+    @plugs.tag
     def get_folder_settings(self, folder: str):
         """Playback options (resume, shuffle, loop, single) of a folder"""
         return self._call_default('get_folder_settings', folder)
