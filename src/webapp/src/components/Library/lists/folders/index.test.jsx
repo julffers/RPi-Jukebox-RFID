@@ -178,3 +178,34 @@ describe('responsive library file management', () => {
     await waitFor(() => expect(listLibraryEntries).toHaveBeenCalledTimes(2));
   });
 });
+
+describe('folder playback options', () => {
+  beforeEach(() => {
+    listLibraryEntries.mockResolvedValue(entries);
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+  });
+
+  const renderAt = (path) => render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route
+          path="/library/folders/:dir"
+          element={<Folders isSelecting={false} musicFilter="" registerMusicToCard={vi.fn()} />}
+        />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+  test('are offered for a folder but not for the library root', async () => {
+    const { unmount } = renderAt('/library/folders/.');
+    await screen.findByRole('toolbar', { name: 'Library file actions' });
+    expect(screen.queryByRole('button', { name: 'library.folders.settings.open' })).not.toBeInTheDocument();
+    unmount();
+
+    renderAt(`/library/folders/${encodeURIComponent('Kids/Stories')}`);
+    expect(await screen.findByRole('button', { name: 'library.folders.settings.open' })).toBeVisible();
+  });
+});

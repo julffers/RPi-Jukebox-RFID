@@ -16,6 +16,7 @@ import {
 import { listLibraryEntries } from '../../../../utils/library-api';
 import CreateFolderDialog from './create-folder-dialog';
 import DeleteEntriesDialog from './delete-entries-dialog';
+import FolderSettingsDialog from './folder-settings-dialog';
 import FolderList from "./folder-list";
 import LibraryActions from './library-actions';
 import UploadDialog from './upload-dialog';
@@ -40,6 +41,7 @@ const Folders = ({
   const [isLoading, setIsLoading] = useState(true);
   const [reloadNumber, setReloadNumber] = useState(0);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [settingsDialogOpen, setSettingsDialogOpen] = useState(false);
   const [deleteEntries, setDeleteEntries] = useState([]);
   const [operationWarning, setOperationWarning] = useState('');
   const [isManagementSelecting, setIsManagementSelecting] = useState(false);
@@ -47,6 +49,8 @@ const Folders = ({
   const [uploadSelection, setUploadSelection] = useState(emptyUploadSelection);
   const [isDragging, setIsDragging] = useState(false);
   const currentFolder = decodeURIComponent(dir);
+  // Playback options belong to a folder that can be played from a card, not to the library root
+  const isRootFolder = [ROOT_DIR, '.', ''].includes(currentFolder);
 
   const search = ({ name }) => {
     if (musicFilter === '') return true;
@@ -171,6 +175,7 @@ const Folders = ({
           onCancelSelection={cancelSelection}
           onCreateFolder={() => setCreateDialogOpen(true)}
           onDeleteSelected={deleteSelected}
+          onOpenFolderSettings={isRootFolder ? undefined : () => setSettingsDialogOpen(true)}
           onStartSelection={() => setIsManagementSelecting(true)}
           onUploadSelected={handleUploadSelection}
           selectedCount={selectedPaths.size}
@@ -214,6 +219,13 @@ const Folders = ({
         onCreated={folderCreated}
         open={createDialogOpen}
       />
+      {!isRootFolder &&
+        <FolderSettingsDialog
+          folder={currentFolder}
+          onClose={() => setSettingsDialogOpen(false)}
+          open={settingsDialogOpen}
+        />
+      }
       <DeleteEntriesDialog
         entries={deleteEntries}
         onClose={() => setDeleteEntries([])}

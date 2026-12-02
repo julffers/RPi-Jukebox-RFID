@@ -19,6 +19,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import CreateNewFolderIcon from '@mui/icons-material/CreateNewFolder';
 import DeleteIcon from '@mui/icons-material/Delete';
 import DriveFolderUploadIcon from '@mui/icons-material/DriveFolderUpload';
+import TuneIcon from '@mui/icons-material/Tune';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
 
 import { ACCEPTED_LIBRARY_FILES } from '../../../../utils/library-api';
@@ -35,6 +36,7 @@ const LibraryActions = ({
   onCancelSelection,
   onCreateFolder,
   onDeleteSelected,
+  onOpenFolderSettings,
   onStartSelection,
   onUploadSelected,
 }) => {
@@ -160,6 +162,16 @@ const LibraryActions = ({
             >
               {t('library.folders.manager.select')}
             </Button>
+            {onOpenFolderSettings &&
+              <Button
+                onClick={onOpenFolderSettings}
+                startIcon={<TuneIcon />}
+                sx={actionButtonSx}
+                variant="outlined"
+              >
+                {t('library.folders.settings.open')}
+              </Button>
+            }
           </>
       }
     </Box>

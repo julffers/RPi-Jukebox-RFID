@@ -45,6 +45,26 @@ const commands = {
     plugin: 'ctrl',
     method: 'get_folder_content',
   },
+  getFolderSettings: {
+    _package: 'player',
+    plugin: 'ctrl',
+    method: 'get_folder_settings',
+  },
+  setFolderSettings: {
+    _package: 'player',
+    plugin: 'ctrl',
+    method: 'set_folder_settings',
+  },
+  getSecondSwipeAction: {
+    _package: 'player',
+    plugin: 'ctrl',
+    method: 'get_second_swipe_action',
+  },
+  setSecondSwipeAction: {
+    _package: 'player',
+    plugin: 'ctrl',
+    method: 'set_second_swipe_action',
+  },
   cardsList: {
     _package: 'cards',
     plugin: 'list_cards',

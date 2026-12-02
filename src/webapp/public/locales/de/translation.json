@@ -213,6 +213,19 @@
           "storage_error": "Der Speichervorgang ist fehlgeschlagen.",
           "unsupported_file_type": "Dieser Dateityp wird nicht unterstützt."
         }
+      },
+      "settings": {
+        "open": "Wiedergabe-Optionen",
+        "title": "Wiedergabe-Optionen: {{folder}}",
+        "resume": "Fortsetzen (Resume)",
+        "resume-help": "Dort weiterspielen, wo der Ordner verlassen wurde. Ein zu Ende gespielter Ordner beginnt von vorn.",
+        "shuffle": "Zufällige Reihenfolge",
+        "shuffle-help": "Die Titel in zufälliger Reihenfolge spielen.",
+        "loop": "Wiederholen",
+        "loop-help": "Nach dem letzten Titel den Ordner von vorn spielen.",
+        "single": "Einzeltitel",
+        "single-help": "Nach dem aktuellen Titel anhalten. Zusammen mit Wiederholen wird der Titel wiederholt.",
+        "error": "Die Wiedergabe-Optionen konnten nicht geladen oder gespeichert werden."
       }
     },
     "albums": {
@@ -330,11 +343,14 @@
     },
     "secondswipe": {
       "title": "Erneute Aktivierung (Second Swipe)",
-      "description": "Aktion, wenn dieselbe Karte ein weiteres Mal aktiviert wird",
-      "restart": "Wiedergabeliste neu starten",
+      "description": "Aktion, wenn die Karte des laufenden Ordners erneut aufgelegt wird. Ein zu Ende gespielter Ordner startet immer neu.",
+      "restart": "Ordner neu starten (mit Resume: fortsetzen)",
       "toggle": "Pause / Wiedergabe umschalten",
       "skip": "Zum nächsten Track springen",
-      "ignore": "Nur Systembefehle mehrfach ausführen"
+      "rewind": "Wiedergabeliste ab dem ersten Track neu starten",
+      "ignore": "Karte ignorieren",
+      "other": "In der Konfigurationsdatei gesetzt: '{{action}}'. Eine Auswahl hier ersetzt diese Einstellung.",
+      "error": "Die Einstellung konnte nicht geladen oder gespeichert werden."
     },
     "status": {
       "title": "Systemstatus",

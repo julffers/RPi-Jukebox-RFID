@@ -213,6 +213,19 @@
           "storage_error": "The storage operation failed.",
           "unsupported_file_type": "This file type is not supported."
         }
+      },
+      "settings": {
+        "open": "Playback options",
+        "title": "Playback options: {{folder}}",
+        "resume": "Resume",
+        "resume-help": "Continue where the folder was left. A folder that has played to the end starts from the beginning.",
+        "shuffle": "Shuffle",
+        "shuffle-help": "Play the tracks in random order.",
+        "loop": "Repeat",
+        "loop-help": "Start the folder again after the last track.",
+        "single": "Single track",
+        "single-help": "Stop after the current track. Together with repeat, the track is repeated.",
+        "error": "The playback options could not be loaded or saved."
       }
     },
     "albums": {
@@ -330,11 +343,14 @@
     },
     "secondswipe": {
       "title": "Second Swipe",
-      "description": "Second action after the same card swiped again",
-      "restart": "Restart playlist",
+      "description": "Action when the card of the folder that is playing is placed again. A folder that has played to the end always starts again.",
+      "restart": "Start the folder again (continues if resume is on)",
       "toggle": "Toggle pause / play",
       "skip": "Skip to next track",
-      "ignore": "Ignore audio playout triggers, only system commands"
+      "rewind": "Restart the playlist from the first track",
+      "ignore": "Ignore the card",
+      "other": "Set in the configuration file: '{{action}}'. Choosing an option here replaces it.",
+      "error": "The second swipe setting could not be loaded or saved."
     },
     "status": {
       "title": "System",

@@ -104,11 +104,11 @@ Leistung
   - wie in Version 2 spielt ein Ordner ohne Optionen mit allen Optionen aus, ein zu Ende gespielter Ordner
     beginnt bei Resume wieder von vorn
   - RPC: `get_folder_settings`, `set_folder_settings`
-- [ ] Wiedergabe-Optionen pro Ordner in der Web App
+- [x] Wiedergabe-Optionen pro Ordner in der Web App (Ordneransicht, Schaltfläche „Wiedergabe-Optionen“)
 - [x] Second Swipe korrekt: zu Ende gespielter Ordner, Album oder Einzeltitel dazwischen,
   Play/Pause startet im gestoppten Zustand, neue Option `nothing` (Karte ignorieren wie in Version 2)
 - [x] Second Swipe per RPC einstellbar (`get_second_swipe_action`, `set_second_swipe_action`)
-- [ ] Second Swipe in der Web App einstellbar
+- [x] Second Swipe in der Web App einstellbar (Einstellungen)
 - [ ] Podcasts und Streams in der Web App abspielen und Karten zuweisen
 - [ ] Wiedergabe ab Position in der Playlist (Upstream [#2702](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2702))
 - [ ] Nächster/vorheriger Ordner (Upstream [#2719](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2719))
