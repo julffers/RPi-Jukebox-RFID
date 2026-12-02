@@ -34,7 +34,14 @@
           "toggle": "Abspielen/Pause umschalten",
           "stop": "Stopp",
           "play_next_folder": "Nächster Ordner",
-          "play_prev_folder": "Vorheriger Ordner"
+          "play_prev_folder": "Vorheriger Ordner",
+          "rewind": "Wiedergabeliste von vorn",
+          "seek_forward": "15 Sekunden vorspulen",
+          "seek_back": "15 Sekunden zurückspulen",
+          "play_random_folder": "Zufälliger Ordner",
+          "play_random_track": "Zufälliger Titel",
+          "play_random_card": "Zufällige Musikkarte",
+          "toggle_mute": "Stumm schalten / Ton an"
         }
       },
       "controls-selector": {

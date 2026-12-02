@@ -1,6 +1,6 @@
 import importlib
 import sys
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, Mock
 
 import pytest
 
@@ -74,3 +74,27 @@ def test_register_card_does_not_overwrite_by_default(cards):
     with pytest.raises(KeyError):
         module.register_card('0012', 'pause')
     assert database['0012']['alias'] == 'play'
+
+
+def test_play_random_card_only_considers_music_cards(monkeypatch):
+    import components.rfid.cards as cards_module
+    entries = {
+        '1': {'alias': 'shutdown'},
+        '2': {'alias': 'play_card', 'args': ['Stories']},
+        '3': {'alias': 'change_volume', 'args': [3]},
+    }
+
+    class Db(dict):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    monkeypatch.setattr(cards_module, 'cfg_cards', Db(entries))
+    call = Mock()
+    monkeypatch.setattr(cards_module.plugs, 'call', call)
+    monkeypatch.setattr(cards_module.random, 'choice', lambda items: items[0])
+
+    assert cards_module.play_random_card() == '2'
+    call.assert_called_once_with('player', 'ctrl', 'play_card', args=['Stories'], kwargs={})

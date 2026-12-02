@@ -541,6 +541,14 @@ class VolumeControl:
             self._publish_volume(pulse_inst)
 
     @plugin.tag
+    def toggle_mute(self):
+        """Mute or unmute the currently active output"""
+        with audio_monitor as pulse_inst:
+            sink = pulse_inst.get_sink_by_name(pulse_inst.server_info().default_sink_name)
+            pulse_inst.mute(sink, not sink.mute)
+            self._publish_volume(pulse_inst)
+
+    @plugin.tag
     def set_output(self, sink_index: int):
         """Set the active output (sink_index = 0: primary, 1: secondary)"""
         with audio_monitor as pulse:

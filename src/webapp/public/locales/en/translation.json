@@ -34,7 +34,14 @@
           "toggle": "Toggle Play/Pause",
           "stop": "Stop",
           "play_next_folder": "Next folder",
-          "play_prev_folder": "Previous folder"
+          "play_prev_folder": "Previous folder",
+          "rewind": "Restart playlist",
+          "seek_forward": "Seek forward 15 seconds",
+          "seek_back": "Seek back 15 seconds",
+          "play_random_folder": "Random folder",
+          "play_random_track": "Random track",
+          "play_random_card": "Random music card",
+          "toggle_mute": "Mute / unmute"
         }
       },
       "controls-selector": {

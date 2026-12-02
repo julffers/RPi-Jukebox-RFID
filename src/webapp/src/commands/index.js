@@ -135,6 +135,40 @@ const commands = {
     plugin: 'ctrl',
     method: 'stop',
   },
+  rewind: {
+    _package: 'player',
+    plugin: 'ctrl',
+    method: 'rewind',
+  },
+  seek_forward: {
+    _package: 'player',
+    plugin: 'ctrl',
+    method: 'seek_forward',
+  },
+  seek_back: {
+    _package: 'player',
+    plugin: 'ctrl',
+    method: 'seek_back',
+  },
+  play_random_folder: {
+    _package: 'player',
+    plugin: 'ctrl',
+    method: 'play_random_folder',
+  },
+  play_random_track: {
+    _package: 'player',
+    plugin: 'ctrl',
+    method: 'play_random_track',
+  },
+  play_random_card: {
+    _package: 'cards',
+    plugin: 'play_random_card',
+  },
+  toggle_mute: {
+    _package: 'volume',
+    plugin: 'ctrl',
+    method: 'toggle_mute',
+  },
   play_next_folder: {
     _package: 'player',
     plugin: 'ctrl',

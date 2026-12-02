@@ -79,6 +79,43 @@ cmd_alias_definitions = {
         'plugin': 'ctrl',
         'method': 'stop',
         'ignore_card_removal_action': True},
+    'rewind': {
+        'title': 'Restart the playlist from the first track',
+        'package': 'player',
+        'plugin': 'ctrl',
+        'method': 'rewind',
+        'ignore_card_removal_action': True},
+    'seek_forward': {
+        'title': 'Seek forward in the current track',
+        'note': 'Optional argument: seconds (default 15)',
+        'package': 'player',
+        'plugin': 'ctrl',
+        'method': 'seek_forward',
+        'ignore_card_removal_action': True},
+    'seek_back': {
+        'title': 'Seek back in the current track',
+        'note': 'Optional argument: seconds (default 15)',
+        'package': 'player',
+        'plugin': 'ctrl',
+        'method': 'seek_back',
+        'ignore_card_removal_action': True},
+    'play_random_folder': {
+        'title': 'Play a random folder',
+        'package': 'player',
+        'plugin': 'ctrl',
+        'method': 'play_random_folder',
+        'ignore_card_removal_action': True},
+    'play_random_track': {
+        'title': 'Jump to a random track of the current playlist',
+        'package': 'player',
+        'plugin': 'ctrl',
+        'method': 'play_random_track',
+        'ignore_card_removal_action': True},
+    'play_random_card': {
+        'title': 'Play the music of a random card',
+        'package': 'cards',
+        'plugin': 'play_random_card',
+        'ignore_card_removal_action': True},
     'toggle': {
         'package': 'player',
         'plugin': 'ctrl',
@@ -118,6 +155,12 @@ cmd_alias_definitions = {
         'package': 'volume',
         'plugin': 'ctrl',
         'method': 'set_soft_max_volume',
+        'ignore_card_removal_action': True},
+    'toggle_mute': {
+        'title': 'Mute or unmute',
+        'package': 'volume',
+        'plugin': 'ctrl',
+        'method': 'toggle_mute',
         'ignore_card_removal_action': True},
     'toggle_output': {
         'package': 'volume',

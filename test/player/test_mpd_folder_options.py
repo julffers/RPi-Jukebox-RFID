@@ -343,3 +343,32 @@ def test_without_a_playing_folder_next_starts_the_first_library_folder(backend, 
     # 'Shelf' sorts before 'Stories'; it has no music itself but is played recursively
     assert backend.play_next_folder() == 'Shelf'
     assert backend.music_player_status['player_status']['last_played_recursive'] is True
+
+
+# Random folder / track (v2 CMDRANDFOLD, CMDRANDTRACK)
+
+def test_random_folder_plays_another_playable_folder(backend, shelf, monkeypatch):
+    monkeypatch.setattr(mpd_module.random, 'shuffle', lambda items: items.sort(key=str.casefold))
+    backend.play_folder('Shelf/A-One')
+
+    folder = backend.play_random_folder()
+
+    # Empty and hidden folders are never chosen, the current folder is skipped
+    assert folder == 'Shelf/b-Two'
+    assert backend._playable_folders() == ['Shelf/A-One', 'Shelf/b-Two', 'Shelf/D-Four', 'Stories']
+
+
+def test_random_track_jumps_to_another_position(backend, monkeypatch):
+    backend.mpd_client.status.return_value = {'playlistlength': '3'}
+    backend.mpd_status = {'song': '1'}
+    monkeypatch.setattr(mpd_module.random, 'choice', lambda choices: choices[-1])
+
+    assert backend.play_random_track() == 2
+    backend.mpd_client.play.assert_called_once_with(2)
+
+
+def test_random_track_with_empty_playlist_does_nothing(backend):
+    backend.mpd_client.status.return_value = {'playlistlength': '0'}
+
+    assert backend.play_random_track() is None
+    backend.mpd_client.play.assert_not_called()

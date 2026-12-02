@@ -87,6 +87,7 @@ import threading
 import logging
 import time
 import functools
+import random
 from pathlib import Path
 import components.player
 import jukebox.cfghandler
@@ -95,6 +96,7 @@ import jukebox.plugs as plugs
 import jukebox.multitimer as multitimer
 import jukebox.publishing as publishing
 import jukebox.playlistgenerator as playlistgenerator
+import jukebox.library as library
 
 from jukebox.NvManager import nv_manager
 from .coverart_cache_manager import CoverartCacheManager
@@ -526,6 +528,10 @@ class PlayerMPD:
 
     @plugs.tag
     def seek(self, new_time):
+        """Seek in the current track
+
+        :param new_time: Seconds from the start of the track, or relative as a string with sign ('+15', '-15')
+        """
         with self.mpd_lock:
             self.mpd_client.seekcur(new_time)
 
@@ -805,9 +811,9 @@ class PlayerMPD:
     def _sibling_folders(self, folder: str):
         """Folders next to ``folder`` (same parent), sorted like the folder view; hidden folders are skipped"""
         parent = os.path.dirname(folder.rstrip('/'))
-        library = os.path.expanduser(components.player.get_music_library_path())
+        root = os.path.expanduser(components.player.get_music_library_path())
         try:
-            with os.scandir(os.path.join(library, parent)) as entries:
+            with os.scandir(os.path.join(root, parent)) as entries:
                 names = [entry.name for entry in entries
                          if entry.is_dir(follow_symlinks=True) and not entry.name.startswith('.')]
         except OSError as e:
@@ -839,6 +845,47 @@ class PlayerMPD:
                 return candidate
         logger.info(f"No {'next' if step > 0 else 'previous'} folder to play after '{current}'")
         return None
+
+    #: File endings that make a folder playable
+    _PLAYABLE_ENDINGS = tuple(sorted(library.AUDIO_EXTENSIONS)) + library.TEXT_FILE_ENDINGS + ('.m3u',)
+
+    def _playable_folders(self):
+        """All library folders that contain music, a stream, a podcast or a playlist directly"""
+        root = os.path.expanduser(components.player.get_music_library_path())
+        folders = []
+        for directory, subdirs, files in os.walk(root, followlinks=True):
+            subdirs[:] = [d for d in subdirs if not d.startswith('.')]
+            if any(name.casefold().endswith(self._PLAYABLE_ENDINGS) for name in files if not name.startswith('.')):
+                relative = os.path.relpath(directory, root)
+                if relative != '.':
+                    folders.append(relative)
+        return sorted(folders, key=str.casefold)
+
+    @plugs.tag
+    def play_random_folder(self):
+        """Play a random folder of the library (other than the current one), like CMDRANDFOLD in Version 2"""
+        current = self.music_player_status['player_status'].get('last_played_folder')
+        folders = [folder for folder in self._playable_folders() if folder != current]
+        random.shuffle(folders)
+        for folder in folders:
+            if self.play_folder(folder, recursive=False):
+                return folder
+        logger.info('No folder to play at random')
+        return None
+
+    @plugs.tag
+    def play_random_track(self):
+        """Jump to a random track of the current playlist, like CMDRANDTRACK in Version 2"""
+        with self.mpd_lock:
+            length = int(self.mpd_client.status().get('playlistlength', 0))
+            if length == 0:
+                logger.info('Playlist is empty, no random track to play')
+                return None
+            current = self.mpd_status.get('song')
+            choices = [pos for pos in range(length) if str(pos) != current] or [0]
+            pos = random.choice(choices)
+            self.mpd_client.play(pos)
+        return pos
 
     @plugs.tag
     def play_next_folder(self):

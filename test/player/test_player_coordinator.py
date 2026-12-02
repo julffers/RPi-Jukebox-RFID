@@ -410,3 +410,14 @@ def test_folder_and_second_swipe_settings_go_to_the_default_backend():
     mpd_backend.set_folder_settings.assert_called_once_with('Stories', resume=True, shuffle=None, loop=None,
                                                             single=None)
     mpd_backend.set_second_swipe_action.assert_called_once_with('skip')
+
+
+def test_seek_forward_and_back_are_relative_seeks():
+    backend = backend_with(seek=Mock())
+    coordinator = PlayerCoordinator()
+    coordinator.register_backend('mpd', backend)
+
+    coordinator.seek_forward()
+    coordinator.seek_back(30)
+
+    assert backend.seek.call_args_list == [call('+15'), call('-30')]

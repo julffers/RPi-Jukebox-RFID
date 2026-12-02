@@ -175,6 +175,16 @@ class PlayerCoordinator:
         return self._call_active('seek', new_time)
 
     @plugs.tag
+    def seek_forward(self, seconds: int = 15):
+        """Seek forward in the current track (default 15 s, like CMDSEEKFORW in Version 2)"""
+        return self._call_active('seek', f'+{abs(int(seconds))}')
+
+    @plugs.tag
+    def seek_back(self, seconds: int = 15):
+        """Seek back in the current track (default 15 s, like CMDSEEKBACK in Version 2)"""
+        return self._call_active('seek', f'-{abs(int(seconds))}')
+
+    @plugs.tag
     def rewind(self):
         return self._call_active('rewind')
 
@@ -223,6 +233,17 @@ class PlayerCoordinator:
     @plugs.tag
     def resume(self):
         return self._call_active('resume')
+
+    @plugs.tag
+    def play_random_folder(self):
+        """Play a random folder of the library"""
+        with self._lock:
+            return self._call_backend(self._content_backend(), 'play_random_folder')
+
+    @plugs.tag
+    def play_random_track(self):
+        """Jump to a random track of the current playlist"""
+        return self._call_active('play_random_track')
 
     @plugs.tag
     def play_next_folder(self):

@@ -16,6 +16,7 @@ TODO: check if args is really a list (convert if not?)
 """
 
 import logging
+import random
 import time
 from typing import (List, Dict, Optional)
 import jukebox.utils as utils
@@ -126,6 +127,35 @@ def register_card(card_id: str, cmd_alias: str,
         if auto_save:
             cfg_cards.save()
     publishing.get_publisher().send(f'{plugs.loaded_as(__name__)}.database.has_changed', time.ctime())
+
+
+#: Card actions that play music; play_random_card chooses among these cards
+MUSIC_CARD_ACTIONS = {('player', 'ctrl', 'play_card'), ('player', 'ctrl', 'play_folder'),
+                      ('player', 'ctrl', 'play_album'), ('player', 'ctrl', 'play_single')}
+
+
+@plugs.register
+def play_random_card():
+    """Run the action of a random music card, like CMDRANDCARD in Version 2
+
+    Only cards that play music are considered, so a random card never shuts down the box."""
+    with cfg_cards:
+        actions = []
+        for card_id, card_action in cfg_cards.items():
+            try:
+                action = decode_card_command(card_action)
+            except Exception:
+                continue
+            if (action.get('package'), action.get('plugin'), action.get('method')) in MUSIC_CARD_ACTIONS:
+                actions.append((card_id, action))
+    if not actions:
+        log.info('No music card registered, nothing to play at random')
+        return None
+    card_id, action = random.choice(actions)
+    log.info(f"Random card: {card_id}")
+    plugs.call(action['package'], action['plugin'], action['method'],
+               args=action.get('args') or (), kwargs=action.get('kwargs') or {})
+    return card_id
 
 
 @plugs.register
