@@ -45,13 +45,14 @@ In ``*.txt`` and ``*.m3u`` files, all lines starting with ``#`` are ignored.
 # that formats the NamedTuple to URI strings according to player
 # This also does not consider a mixed player setup (mpd/spotify)
 import copy
+import html
 import os
 import os.path
 import logging
 import re
 import requests
 
-from jukebox.library import resolve_library_path
+from jukebox.library import LibraryError, resolve_library_path
 
 from typing import (List)
 
@@ -59,7 +60,12 @@ logger = logging.getLogger('jb.plgen')
 
 # From .xml podcasts, need to parse out these strings:
 # '<enclosure url="https://podcast-mp3.dradio.de/podcast/2020/07/19/balzen_flirten_liebhaben_wie_tiere_fuer_nachwuchs_drk_20200719_0730_0126ac2f.mp3" length="19204101" type="audio/mpeg"/>'  # noqa: E501
-enclosure_re = re.compile(r'.*enclosure.*url="([^"]*)"')
+# Feeds are often minified to a single line, so the pattern must not span more than one enclosure tag
+enclosure_re = re.compile(r'<enclosure\b[^>]*?\burl=["\']([^"\']+)["\']', re.IGNORECASE)
+
+#: Timeout in seconds for fetching a podcast feed: (connect, read).
+#: Playlist generation blocks other player commands, so this must stay short.
+PODCAST_FETCH_TIMEOUT = (5, 15)
 
 TYPE_FILE = 0
 TYPE_DIR = 1
@@ -96,17 +102,23 @@ def decode_podcast_core(url, playlist):
     # url = 'https://feeds.simplecast.com/BqbsxVfO'
 
     try:
-        r = requests.get(url)
+        r = requests.get(url, timeout=PODCAST_FETCH_TIMEOUT)
     except Exception as e:
         logger.error(f"Get URL: {e.__class__.__name__}: {e}")
         return
     if r.status_code != 200:
         logger.error(f"Got error code {r.status_code} fetching from '{url}'")
-    er = enclosure_re.findall(r.content.decode(r.encoding) or 'utf-8')
+        return
+    try:
+        content = r.content.decode(r.encoding or 'utf-8', errors='replace')
+    except LookupError:
+        logger.warning(f"Unknown encoding '{r.encoding}' in '{url}'. Using utf-8")
+        content = r.content.decode('utf-8', errors='replace')
+    er = enclosure_re.findall(content)
     if len(er) == 0:
         logger.error(f"Zero file entries in parsed content from '{url}'")
     for exp in er:
-        # print(f"{exp}")
+        exp = html.unescape(exp)
         playlist.append(PlaylistEntry(TYPE_PODCAST, exp, exp))
 
 
@@ -141,7 +153,7 @@ def decode_m3u(filename: os.DirEntry, path, playlist: List[PlaylistEntry]):
             if len(line) > 0 and not line.startswith('#'):
                 # TODO: Improve Podcast / URL detection
                 if line.endswith(".xml") or line.endswith(".podcast"):
-                    decode_podcast(line, path, playlist)
+                    decode_podcast_core(line, playlist)
                 elif line.startswith('http://') or line.startswith('https://') or line.startswith('ftp://'):
                     playlist.append(PlaylistEntry(TYPE_STREAM, line, line))
                 else:
@@ -238,6 +250,7 @@ class PlaylistCollector:
                 self._music_library_base_path,
                 path,
                 require_exists=True,
+                resolve_symlinks=False,
             )
         )
         for f in os.scandir(self._folder):
@@ -283,6 +296,7 @@ class PlaylistCollector:
                 self._music_library_base_path,
                 path,
                 require_exists=True,
+                resolve_symlinks=False,
             )
         )
         try:
@@ -324,20 +338,19 @@ class PlaylistCollector:
         """
         self.playlist = []
         self._recursive = recursive
-        self._folder = str(
-            resolve_library_path(
-                self._music_library_base_path,
-                path,
-                require_exists=True,
-            )
-        )
         func = self._parse_recursive if recursive else self._parse_nonrecusive
         try:
+            self._folder = str(
+                resolve_library_path(
+                    self._music_library_base_path,
+                    path,
+                    require_exists=True,
+                    resolve_symlinks=False,
+                )
+            )
             self.playlist = func(self._folder)
-        except NotADirectoryError as e:
-            logger.error(f" {e.__class__.__name__}: {e}")
-        except FileNotFoundError as e:
-            logger.error(f" {e.__class__.__name__}: {e}")
+        except (NotADirectoryError, FileNotFoundError, LibraryError) as e:
+            logger.error(f"Cannot build playlist for '{path}': {e.__class__.__name__}: {e}")
 
     def __iter__(self):
         return self.playlist.__iter__()

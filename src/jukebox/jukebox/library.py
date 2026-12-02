@@ -68,15 +68,25 @@ def _parse_relative_path(value, *, allow_root):
     return parts
 
 
-def resolve_library_path(root, value, *, allow_root=True, require_exists=False):
-    """Resolve a relative or internal absolute path without escaping ``root``."""
+def resolve_library_path(root, value, *, allow_root=True, require_exists=False, resolve_symlinks=True):
+    """Resolve a relative or internal absolute path without escaping ``root``.
+
+    With ``resolve_symlinks=False`` the path is only normalized lexically. Symbolic links inside the library
+    may then point anywhere (e.g. to a USB stick or network mount), but the path itself must still stay
+    within ``root``. Use this only for read access such as building playlists.
+    """
     root = Path(root).expanduser().resolve(strict=True)
     candidate = Path(value).expanduser()
     if not candidate.is_absolute():
         parts = _parse_relative_path(str(value), allow_root=allow_root)
         candidate = root.joinpath(*parts)
 
-    resolved = candidate.resolve(strict=require_exists)
+    if resolve_symlinks:
+        resolved = candidate.resolve(strict=require_exists)
+    else:
+        resolved = Path(os.path.normpath(candidate))
+        if require_exists and not resolved.exists():
+            raise FileNotFoundError(f"No such file or directory: '{resolved}'")
     if not _contains_path(root, resolved) or (not allow_root and resolved == root):
         raise LibraryError(400, 'invalid_path', 'The library path must stay within the music library.')
     return resolved

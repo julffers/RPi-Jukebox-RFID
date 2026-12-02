@@ -171,3 +171,37 @@ def test_last_position_is_kept_after_playlist_end(monkeypatch):
 
     assert backend.mpd_status['state'] == 'stop'
     assert backend.mpd_status['pos'] == '0'
+
+
+def folder_backend(monkeypatch, library):
+    import components.player
+    monkeypatch.setattr(components.player, 'get_music_library_path', lambda: str(library))
+    backend = mpd_backend()
+    backend.mpd_lock = nullcontext()
+    backend.mpd_client = Mock()
+    backend.music_player_status = {'player_status': {}, 'audio_folder_status': {}}
+    return backend
+
+
+def test_play_folder_keeps_queue_when_folder_has_nothing_to_play(monkeypatch, tmp_path):
+    (tmp_path / 'Empty').mkdir()
+    backend = folder_backend(monkeypatch, tmp_path)
+
+    backend.play_folder('Empty')
+    backend.play_folder('Missing')
+
+    backend.mpd_client.clear.assert_not_called()
+    backend.mpd_client.play.assert_not_called()
+
+
+def test_play_folder_replaces_queue_and_plays(monkeypatch, tmp_path):
+    (tmp_path / 'Stories').mkdir()
+    (tmp_path / 'Stories' / '01.mp3').touch()
+    backend = folder_backend(monkeypatch, tmp_path)
+
+    backend.play_folder('Stories')
+
+    backend.mpd_client.clear.assert_called_once()
+    backend.mpd_client.addid.assert_called_once_with(str(tmp_path / 'Stories' / '01.mp3'))
+    backend.mpd_client.play.assert_called_once()
+    assert backend.music_player_status['player_status']['last_played_folder'] == 'Stories'

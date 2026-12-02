@@ -647,13 +647,18 @@ class PlayerMPD:
         :param folder: Folder path relative to music library path
         :param recursive: Add folder recursively
         """
+        logger.info(f"Play folder: '{folder}'")
+        # Build the playlist before touching the queue and outside the MPD lock: it may fetch podcast feeds
+        # over the network, and the status poll needs the lock meanwhile.
+        plc = playlistgenerator.PlaylistCollector(components.player.get_music_library_path())
+        plc.parse(folder, recursive)
+        if not plc.playlist:
+            logger.error(f"Nothing to play in folder '{folder}'. Keeping the current queue.")
+            return
+
         # TODO: This changes the current state -> Need to save last state
         with self.mpd_lock:
-            logger.info(f"Play folder: '{folder}'")
             self.mpd_client.clear()
-
-            plc = playlistgenerator.PlaylistCollector(components.player.get_music_library_path())
-            plc.parse(folder, recursive)
             uri = '--unset--'
             try:
                 for uri in plc:
