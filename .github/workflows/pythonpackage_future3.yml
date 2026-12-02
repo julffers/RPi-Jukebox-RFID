@@ -50,7 +50,8 @@ jobs:
           "https://github.com/joan2937/lg/archive/${LG_COMMIT}.zip" -O tmp/lg.zip
         echo "${LG_ARCHIVE_SHA256}  tmp/lg.zip" | sha256sum --check --status
         unzip -q tmp/lg.zip -d tmp
-        make -C "tmp/lg-${LG_COMMIT}"
+        # GCC 14+ treats incompatible pointer types in the lg sources as errors
+        make -C "tmp/lg-${LG_COMMIT}" CC="gcc -Wno-error=incompatible-pointer-types"
         sudo make -C "tmp/lg-${LG_COMMIT}" install
         sudo rm -rf tmp
 
