@@ -217,7 +217,11 @@ class PlayerMPD:
         self.music_player_status['player_status']['last_played_folder'] = ''
 
         self.old_song = None
+        # Snapshot of the last polled MPD status. The poll thread replaces it with a new dict on every change and
+        # never mutates a published snapshot, so readers in other threads always get a consistent dict.
         self.mpd_status = {}
+        self._published_status = None
+        self._mpd_poll_ok = True
         self.mpd_status_poll_interval = 0.25
         self.mpd_lock = MpdLock(self.mpd_client, self.mpd_host, 6600)
         self.status_is_closing = False
@@ -242,8 +246,14 @@ class PlayerMPD:
     def set_active(self, active):
         self._active = active
         if active:
-            self.mpd_status['provider'] = 'mpd'
-            publishing.get_publisher().send('playerstatus', self.mpd_status)
+            self.mpd_status = {**self.mpd_status, 'provider': 'mpd'}
+            self._publish_status(self.mpd_status)
+        else:
+            self._published_status = None
+
+    def _publish_status(self, status):
+        publishing.get_publisher().send('playerstatus', status)
+        self._published_status = status
 
     def decode_2nd_swipe_option(self):
         cfg_2nd_swipe_action = cfg.setndefault('playermpd', 'second_swipe_action', 'alias', value='none').lower()
@@ -279,36 +289,70 @@ class PlayerMPD:
 
     def _mpd_status_poll(self):
         """
-        this method polls the status from mpd and stores the important inforamtion in the music_player_status,
-        it will repeat itself in the intervall specified by self.mpd_status_poll_interval
+        Poll the status from MPD, store the relevant information in music_player_status
+        and publish the player status if it has changed.
+
+        Called every self.mpd_status_poll_interval seconds by an endless timer. It must never raise:
+        an exception would end the timer thread and the player status would freeze until the next restart.
         """
-        self.mpd_status.update(self.mpd_retry_with_mutex(self.mpd_client.status))
-        self.mpd_status.update(self.mpd_retry_with_mutex(self.mpd_client.currentsong))
+        try:
+            self._update_status()
+        except Exception as e:
+            logger.exception(f"MPD status poll failed: {e.__class__.__qualname__}: {e}")
 
-        if self.mpd_status.get('elapsed') is not None:
-            self.current_folder_status["ELAPSED"] = self.mpd_status['elapsed']
-            self.music_player_status['player_status']["CURRENTSONGPOS"] = self.mpd_status['song']
-            self.music_player_status['player_status']["CURRENTFILENAME"] = self.mpd_status['file']
+    def _read_mpd_status(self):
+        """Read status and current song from MPD in one locked step. Returns None if MPD is not reachable."""
+        try:
+            with self.mpd_lock:
+                status = self.mpd_client.status()
+                current_song = self.mpd_client.currentsong()
+        except Exception as e:
+            # Log only the transition to avoid flooding the log (and the SD card) every poll interval
+            if self._mpd_poll_ok:
+                logger.error(f"Cannot read status from MPD, retrying: {e.__class__.__qualname__}: {e}")
+            self._mpd_poll_ok = False
+            return None
+        if not self._mpd_poll_ok:
+            logger.info("Reading status from MPD works again")
+            self._mpd_poll_ok = True
+        return status, current_song
 
-        if self.mpd_status.get('file') is not None:
-            self.current_folder_status["CURRENTFILENAME"] = self.mpd_status['file']
-            self.current_folder_status["CURRENTSONGPOS"] = self.mpd_status['song']
-            self.current_folder_status["ELAPSED"] = self.mpd_status.get('elapsed', '0.0')
-            self.current_folder_status["PLAYSTATUS"] = self.mpd_status['state']
+    def _update_status(self):
+        result = self._read_mpd_status()
+        if result is None:
+            # Keep the last known status. MpdLock reconnects on the next access.
+            return
+        status, current_song = result
+
+        # Merge into a copy of the previous status. Keys missing from the new MPD answer (e.g. 'pos' once the
+        # playlist has ended) keep their last value, which the stopped_*_action handling relies on.
+        new_status = dict(self.mpd_status)
+        new_status.update(status)
+        new_status.update(current_song)
+        # Volume is published via the 'volume' component!
+        new_status.pop('volume', None)
+        if self._active:
+            new_status['provider'] = 'mpd'
+
+        if new_status.get('elapsed') is not None:
+            self.current_folder_status["ELAPSED"] = new_status['elapsed']
+            self.music_player_status['player_status']["CURRENTSONGPOS"] = new_status['song']
+            self.music_player_status['player_status']["CURRENTFILENAME"] = new_status['file']
+
+        if new_status.get('file') is not None:
+            self.current_folder_status["CURRENTFILENAME"] = new_status['file']
+            self.current_folder_status["CURRENTSONGPOS"] = new_status['song']
+            self.current_folder_status["ELAPSED"] = new_status.get('elapsed', '0.0')
+            self.current_folder_status["PLAYSTATUS"] = new_status['state']
             self.current_folder_status["RESUME"] = "OFF"
             self.current_folder_status["SHUFFLE"] = "OFF"
             self.current_folder_status["LOOP"] = "OFF"
             self.current_folder_status["SINGLE"] = "OFF"
 
-        # Delete the volume key to avoid confusion
-        # Volume is published via the 'volume' component!
-        try:
-            del self.mpd_status['volume']
-        except KeyError:
-            pass
-        if self._active:
-            self.mpd_status['provider'] = 'mpd'
-            publishing.get_publisher().send('playerstatus', self.mpd_status)
+        self.mpd_status = new_status
+        # Publish only changes. Subscribers that connect later get the last value from the publisher's cache.
+        if self._active and new_status != self._published_status:
+            self._publish_status(new_status)
 
     # MPD can play absolute paths but can find songs in its database only by relative path
     # This function aims to prepare the song_url accordingly
