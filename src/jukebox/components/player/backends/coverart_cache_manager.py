@@ -6,7 +6,7 @@ from pathlib import Path
 import hashlib
 import logging
 from queue import Queue
-from threading import Thread
+from threading import Lock, Thread
 import jukebox.cfghandler
 
 COVER_PREFIX = 'cover'
@@ -37,10 +37,26 @@ class CoverartCacheManager:
             self._migrate_cache()
         except OSError as e:
             logger.error(f"Cover art cache folder {self.cache_folder_path.resolve()} is not usable: {e}")
+        # In-memory index (cache_key -> filename): a lookup is a dict access instead of listing the cache
+        # folder on every cover request, which caused steady CPU load with a library of real size.
+        # The lock also makes writing a file plus indexing it atomic with respect to flush_cache().
+        self._cache_lock = Lock()
+        self._cache_index = {}
+        # Keys queued for extraction, so repeated requests before the file exists queue it only once
+        self._pending = set()
+        self._build_cache_index()
         self.write_queue = Queue()
         self.worker_thread = Thread(target=self.process_write_requests)
         self.worker_thread.daemon = True  # Ensure the thread closes with the program
         self.worker_thread.start()
+
+    def _build_cache_index(self):
+        try:
+            for path in self.cache_folder_path.glob(f'{COVER_PREFIX}-*'):
+                if path.is_file():
+                    self._cache_index[path.stem] = path.name
+        except OSError as e:
+            logger.error(f"Cannot read cover art cache folder: {e}")
 
     def generate_cache_key(self, cache_id: str) -> str:
         return f"{COVER_PREFIX}-{hashlib.sha256(cache_id.encode()).hexdigest()}"
@@ -56,11 +72,17 @@ class CoverartCacheManager:
         """
         cache_key = self.generate_cache_key(cache_id)
 
-        for path in self.cache_folder_path.iterdir():
-            if path.stem == cache_key:
-                if path.suffix == f".{NO_COVER_ART_EXTENSION}":
-                    return NO_CACHE
-                return path.name
+        with self._cache_lock:
+            cached_name = self._cache_index.get(cache_key)
+            if cached_name is None:
+                if cache_key in self._pending:
+                    return CACHE_PENDING
+                self._pending.add(cache_key)
+
+        if cached_name is not None:
+            if cached_name.endswith(f".{NO_COVER_ART_EXTENSION}"):
+                return NO_CACHE
+            return cached_name
 
         self.save_to_cache(mp3_file_path, cache_id)
         return CACHE_PENDING
@@ -78,9 +100,12 @@ class CoverartCacheManager:
         cache_filename = f"{cache_key}.{file_extension}"
         full_path = self.cache_folder_path / cache_filename  # Works due to Pathlib
 
-        with full_path.open('wb') as file:
-            file.write(data)
-            logger.debug(f"Created file: {cache_filename}")
+        with self._cache_lock:
+            with full_path.open('wb') as file:
+                file.write(data)
+                logger.debug(f"Created file: {cache_filename}")
+            self._cache_index[cache_key] = cache_filename
+            self._pending.discard(cache_key)
 
         return cache_filename
 
@@ -120,6 +145,12 @@ class CoverartCacheManager:
                 self._save_to_cache(*request)
             except Exception as e:
                 logger.error(f"Error processing write request: {e}")
+                try:
+                    # Allow a later request to try again
+                    with self._cache_lock:
+                        self._pending.discard(self.generate_cache_key(request[1]))
+                except Exception:
+                    pass
             self.write_queue.task_done()
 
     def _migrate_cache(self):
@@ -143,5 +174,7 @@ class CoverartCacheManager:
                 logger.debug(f"Deleted cached file: {path.name}")
 
     def flush_cache(self):
-        self._purge_cover_files()
+        with self._cache_lock:
+            self._purge_cover_files()
+            self._cache_index.clear()
         logger.info("Cache flushed successfully.")

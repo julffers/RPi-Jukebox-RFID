@@ -1,7 +1,7 @@
 import time
 from pathlib import Path
 from queue import Queue
-from threading import Thread
+from threading import Lock, Thread
 from types import SimpleNamespace
 
 import pytest
@@ -32,6 +32,10 @@ def cache_manager(cache_folder: Path) -> CoverartCacheManager:
     manager = CoverartCacheManager.__new__(CoverartCacheManager)
     manager.cache_folder_path = cache_folder
     manager.write_queue = Queue()
+    manager._cache_lock = Lock()
+    manager._cache_index = {}
+    manager._pending = set()
+    manager._build_cache_index()
     return manager
 
 
@@ -205,3 +209,50 @@ def test_a_malformed_write_request_does_not_stop_the_worker(cache_folder, librar
         time.sleep(0.01)
 
     assert expected_cover.exists(), 'the worker thread stopped after the malformed request'
+
+
+def test_repeated_requests_queue_a_cover_only_once(cache_folder, library, embedded_artwork):
+    manager = cache_manager(cache_folder)
+
+    for _ in range(3):
+        assert manager.get_cache_filename(library / BOOK_A, BOOK_A) == CACHE_PENDING
+
+    assert manager.write_queue.qsize() == 1
+    drain(manager)
+    assert manager.get_cache_filename(library / BOOK_A, BOOK_A).startswith('cover-')
+
+
+def test_lookup_uses_the_index_instead_of_listing_the_folder(cache_folder, library, embedded_artwork, monkeypatch):
+    manager = cache_manager(cache_folder)
+    manager.get_cache_filename(library / BOOK_A, BOOK_A)
+    drain(manager)
+
+    def no_listing(*args, **kwargs):
+        raise AssertionError('cache folder listed on lookup')
+    monkeypatch.setattr(Path, 'iterdir', no_listing)
+    monkeypatch.setattr(Path, 'glob', no_listing)
+
+    assert manager.get_cache_filename(library / BOOK_A, BOOK_A).startswith('cover-')
+
+
+def test_existing_covers_are_indexed_on_start(cache_folder, library, embedded_artwork):
+    first = cache_manager(cache_folder)
+    first.get_cache_filename(library / BOOK_A, BOOK_A)
+    drain(first)
+
+    second = cache_manager(cache_folder)
+
+    assert second.get_cache_filename(library / BOOK_A, BOOK_A).startswith('cover-')
+    assert second.write_queue.qsize() == 0
+
+
+def test_flush_clears_the_index_so_covers_are_extracted_again(cache_folder, library, embedded_artwork):
+    manager = cache_manager(cache_folder)
+    manager.get_cache_filename(library / BOOK_A, BOOK_A)
+    drain(manager)
+
+    manager.flush_cache()
+
+    assert not list(cache_folder.glob('cover-*'))
+    assert manager.get_cache_filename(library / BOOK_A, BOOK_A) == CACHE_PENDING
+    assert manager.write_queue.qsize() == 1
