@@ -30,6 +30,9 @@ const coverArtCache = new Map();
 // IntersectionObserver instead, and cap how many fetches run at once so a long scroll still
 // doesn't fire dozens of requests in one burst.
 const MAX_CONCURRENT_COVER_FETCHES = 10;
+// A cover that is not extracted yet is requested again a few times, with growing delays
+const COVER_PENDING_RETRIES = 3;
+const COVER_PENDING_DELAY_MS = 1500;
 let activeCoverFetches = 0;
 const pendingCoverFetchQueue = [];
 
@@ -100,29 +103,41 @@ const AlbumListItem = ({
     const node = itemRef.current;
     if (!node) return undefined;
 
+    let isMounted = true;
+    let retryTimer;
+
+    const fetchCover = (attempt) => scheduleCoverFetch(async () => {
+      if (!isMounted) return undefined;
+      const { result } = await request('getAlbumCoverArt', {
+        albumartist,
+        album,
+        content_uri,
+        provider,
+      });
+      // Don't cache a pending marker: the box is still extracting the cover, so ask again shortly
+      if (result !== undefined && result !== 'CACHE_PENDING') {
+        coverArtCache.set(cacheKey, result);
+      }
+      if (!isMounted) return result;
+      applyResult(result);
+      if (result === 'CACHE_PENDING' && attempt < COVER_PENDING_RETRIES) {
+        retryTimer = setTimeout(() => fetchCover(attempt + 1), COVER_PENDING_DELAY_MS * (attempt + 1));
+      }
+      return result;
+    });
+
     const observer = new IntersectionObserver((entries) => {
       if (!entries.some((entry) => entry.isIntersecting)) return;
       observer.disconnect();
-
-      scheduleCoverFetch(async () => {
-        const { result } = await request('getAlbumCoverArt', {
-          albumartist,
-          album,
-          content_uri,
-          provider,
-        });
-        // Don't cache a pending marker - a later remount should retry rather than getting
-        // stuck showing the placeholder cover forever.
-        if (result !== undefined && result !== 'CACHE_PENDING') {
-          coverArtCache.set(cacheKey, result);
-        }
-        applyResult(result);
-        return result;
-      });
+      fetchCover(0);
     }, { rootMargin: '200px' });
 
     observer.observe(node);
-    return () => observer.disconnect();
+    return () => {
+      isMounted = false;
+      clearTimeout(retryTimer);
+      observer.disconnect();
+    };
   }, [albumartist, album, content_uri, cover_url, provider, show_covers]);
 
   const AlbumLink = forwardRef((props, ref) => {
