@@ -14,7 +14,7 @@ geplanten Funktionen enthält.
 ### Zielhardware
 
 | Komponente | Modell | Unterstützung in v3 |
-|---|---|---|
+| --- | --- | --- |
 | Rechner | Raspberry Pi Zero 2 W | empfohlenes Modell, Raspberry Pi OS Trixie Lite (64 Bit, Ausweichlösung 32 Bit) |
 | RFID-Leser | USB-Leser für EM4100 (125 kHz, meldet sich als Tastatur) | Treiber `generic_usb` |
 | Soundkarte | Sabrent AU-MMSA (USB, Klinke 3,5 mm) | Standard-USB-Audio über PipeWire |
@@ -33,7 +33,7 @@ Version 3 muss dann mindestens so gut abschneiden wie Version 2.
 ### Leistungsziele auf dem Zero 2 W
 
 | Messgröße | Ziel |
-|---|---|
+| --- | --- |
 | Einschalten bis erste Karte spielt | unter 30 s |
 | Karte auflegen bis Ton | unter 1 s |
 | CPU-Last im Leerlauf | unter 5 % |
