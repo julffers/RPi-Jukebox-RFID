@@ -20,6 +20,14 @@ geplanten Funktionen enthält.
 | Soundkarte | Sabrent AU-MMSA (USB, Klinke 3,5 mm) | Standard-USB-Audio über PipeWire |
 | Zubehör | USB-Hub mit Micro-USB-OTG-Adapter | nötig, da der Zero 2 W nur einen USB-Datenanschluss hat |
 
+Diese Hardware läuft bereits mit Version 2. Der Umstieg erfolgt auf einer zweiten SD-Karte,
+die v2-Karte bleibt als Rückfallebene unverändert.
+
+### Vergleichsmessung mit Version 2
+
+Vor dem ersten v3-Test auf derselben Hardware messen, mit denselben Messgrößen wie unten.
+Version 3 muss mindestens so gut abschneiden wie Version 2.
+
 ### Leistungsziele auf dem Zero 2 W
 
 | Messgröße | Ziel |
@@ -35,6 +43,7 @@ geplanten Funktionen enthält.
 - Die Python- und Web-App-Tests laufen in der CI grün.
 - Die Leistungsziele sind auf der Zielhardware gemessen und erreicht.
 - Die Installation auf einem frisch geflashten Zero 2 W läuft ohne manuelle Eingriffe durch.
+- Die bestehenden v2-Daten (Karten, Ordnereinstellungen, Befehlskarten) sind übernommen und funktionieren.
 - Ein Dauertest von mindestens einer Woche im normalen Gebrauch zeigt keine Abstürze.
 
 ## Phase 0: Fork arbeitsfähig machen
@@ -88,6 +97,7 @@ Leistung
 ## Phase 2: Wiedergabe vollständig
 
 - [ ] Wiedergabe-Optionen pro Ordner: Resume, Shuffle, Repeat (Playlist und Titel)
+  - kompatibel zum `folder.conf` aus Version 2 (RESUME, SHUFFLE, LOOP, SINGLE), damit bestehende Einstellungen weiter gelten
   - Ausgangspunkt: Upstream [#2331](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2331), [#1946](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/1946)
 - [ ] Second Swipe korrekt (abgelaufene Playlist, Album/Einzeltitel, rekursive Ordner)
   - Ausgangspunkt: Upstream [#2452](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2452)
@@ -97,6 +107,16 @@ Leistung
 - [ ] Nächster/vorheriger Ordner (Upstream [#2719](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2719))
 - [ ] Cover-Cache: Kollisionen und Leistung (Upstream [#2712](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2712), [#2701](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2701), [#2707](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2707))
 - [ ] Web App hängt nicht mehr (Upstream [#2676](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2676))
+
+## Phase 2b: Übernahme der Daten aus Version 2
+
+- [ ] Import-Werkzeug für eine v2-Installation (SD-Karte oder Kopie von `shared/` und `settings/`)
+  - Ordnerkarten aus `shared/shortcuts/<Karten-ID>` als `play_card`
+  - Befehlskarten aus `settings/rfid_trigger_play.conf` auf v3-Befehle abbilden, nicht abbildbare melden
+  - `folder.conf` der Audio-Ordner (Resume-Position, Shuffle, Repeat)
+  - globale Einstellungen: Max-/Startlautstärke, Lautstärkeschritt, Idle-Shutdown, Second-Swipe-Verhalten
+  - Probelauf ohne Schreiben mit Bericht, was übernommen wird
+- [ ] Prüfen auf der Zielhardware: liefert der USB-Leser unter v3 dieselben Karten-IDs wie unter v2
 
 ## Phase 3: Konfiguration über die Web App
 
@@ -123,7 +143,7 @@ Leistung
 - [ ] Nicht-interaktive Installation (Upstream [#2704](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2704))
 - [ ] Kiosk-Modus unter Trixie (Upstream [#2709](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2709))
 - [ ] Update zwischen v3-Versionen mit Konfigurationsmigration
-- [ ] Anleitung zum Umstieg von Version 2 (Karten, Audiodateien, Einstellungen)
+- [ ] Anleitung zum Umstieg von Version 2 (auf Basis des Import-Werkzeugs aus Phase 2b)
 
 ## Phase 6: Release
 
