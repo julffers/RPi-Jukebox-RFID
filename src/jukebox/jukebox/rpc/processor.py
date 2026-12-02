@@ -10,6 +10,10 @@ import jukebox.plugs as plugs
 
 logger = logging.getLogger('jb.rpc.processor')
 
+#: Log a warning for calls that take longer (seconds). A slow call holds shared locks (e.g. MPD)
+#: and explains an unresponsive Web App or card reader that otherwise leaves no trace.
+SLOW_CALL_WARN_SECONDS = 1.0
+
 REQUEST_KEYS = frozenset({
     'args',
     'as_thread',
@@ -46,6 +50,7 @@ def _execute(request):
     if plugin is None:
         return None, "Missing mandatory parameter 'plugin'."
 
+    started = time.monotonic()
     try:
         result = plugs.call(
             package,
@@ -57,6 +62,10 @@ def _execute(request):
         )
     except Exception as call_error:
         return None, f"{call_error.__class__.__name__}: {call_error}"
+    finally:
+        duration = time.monotonic() - started
+        if duration > SLOW_CALL_WARN_SECONDS:
+            logger.warning(f"RPC call {package}.{plugin}.{request.get('method')} took {duration:.1f} s")
     return result, None
 
 

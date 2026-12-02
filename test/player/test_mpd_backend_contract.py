@@ -295,3 +295,43 @@ def test_get_single_coverart_keys_the_cache_on_the_library_relative_path(monkeyp
         Path('/home/pi/audiofolders', song_url),
         song_url,
     )
+
+
+class FakeConnection:
+    def __init__(self):
+        self.connects = 0
+        self.disconnects = 0
+
+    def connect(self, host, port):
+        self.connects += 1
+
+    def disconnect(self):
+        self.disconnects += 1
+
+
+@pytest.mark.parametrize('error, reconnects', [
+    (mpd.base.ConnectionError('lost'), True),
+    (TimeoutError('no answer'), True),
+    (mpd.base.CommandError('bad song position'), False),
+])
+def test_mpd_lock_reconnects_after_connection_errors_only(error, reconnects):
+    from components.player.backends.mpd import MpdLock
+    client = FakeConnection()
+    lock = MpdLock(client, 'localhost', 6600)
+
+    with pytest.raises(type(error)):
+        with lock:
+            raise error
+
+    assert client.disconnects == (1 if reconnects else 0)
+    assert not lock._lock._is_owned()
+
+
+def test_retry_with_mutex_logs_and_reconnects_on_timeout():
+    from components.player.backends.mpd import MpdLock
+    client = FakeConnection()
+    backend = mpd_backend()
+    backend.mpd_lock = MpdLock(client, 'localhost', 6600)
+
+    assert backend.mpd_retry_with_mutex(Mock(side_effect=TimeoutError('no answer'))) is None
+    assert client.disconnects == 1

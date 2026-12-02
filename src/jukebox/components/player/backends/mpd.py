@@ -138,6 +138,14 @@ class MpdLock:
         return self
 
     def __exit__(self, exc_type, exc_value, traceback):
+        if exc_type is not None and not issubclass(exc_type, mpd.base.CommandError):
+            # After a timeout or connection error the connection may hold a partly read answer.
+            # Reconnect on the next access instead of misreading stale data. MPD command errors
+            # (e.g. a bad song position) leave the connection intact.
+            try:
+                self.client.disconnect()
+            except Exception:
+                pass
         self._lock.release()
 
     def acquire(self, blocking: bool = True, timeout: float = -1) -> bool:
@@ -200,12 +208,12 @@ class PlayerMPD:
         self.mpd_client = mpd.MPDClient()
         self.coverart_cache_manager = CoverartCacheManager()
 
-        # The timeout refer to the low-level socket time-out
-        # If these are too short and the response is not fast enough (due to the PI being busy),
-        # the current MPC command times out. Leave these at blocking calls, since we do not react on a timed out socket
-        # in any relevant matter anyway
-        self.mpd_client.timeout = None               # network timeout in seconds (floats allowed), default: None
-        self.mpd_client.idletimeout = None           # timeout for fetching the result of the idle command
+        # Socket timeout for MPD commands. Without it, an MPD connection that never answers blocks the
+        # caller forever while holding the MPD lock, and with it every card, button and Web App action.
+        # Ported from upstream PR #2676.
+        mpd_timeout = cfg.setndefault('playermpd', 'mpd_timeout', value=10)
+        self.mpd_client.timeout = mpd_timeout
+        self.mpd_client.idletimeout = mpd_timeout
         self.connect()
         logger.info(f"Connected to MPD Version: {self.mpd_client.mpd_version}")
 
@@ -300,12 +308,13 @@ class PlayerMPD:
 
         I think this should be refactored to a decorator
         """
-        with self.mpd_lock:
-            try:
+        try:
+            with self.mpd_lock:
                 value = mpd_cmd(*args)
-            except Exception as e:
-                logger.error(f"{e.__class__.__qualname__}: {e}")
-                value = None
+        except Exception as e:
+            # Leaving the lock with the exception lets MpdLock reconnect after connection errors
+            logger.error(f"{e.__class__.__qualname__}: {e}")
+            value = None
         return value
 
     def _mpd_status_poll(self):

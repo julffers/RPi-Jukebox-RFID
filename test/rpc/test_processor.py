@@ -166,3 +166,17 @@ def test_plugin_execution_remains_serialized_across_transports(monkeypatch):
 
     assert [response['result'] for response in responses] == ['done', 'done']
     assert max_active_calls == 1
+
+
+def test_slow_calls_are_logged(monkeypatch, caplog):
+    clock = iter([100.0, 103.5, 200.0, 200.1])
+    monkeypatch.setattr(processor.time, 'monotonic', lambda: next(clock))
+    monkeypatch.setattr(processor.plugs, 'call', Mock(return_value=None))
+    request = {'package': 'player', 'plugin': 'ctrl', 'method': 'play_folder'}
+
+    with caplog.at_level(logging.WARNING, logger='jb.rpc.processor'):
+        processor.process_request(request)
+        processor.process_request(request)
+
+    warnings = [r.getMessage() for r in caplog.records if r.levelname == 'WARNING']
+    assert warnings == ['RPC call player.ctrl.play_folder took 3.5 s']
