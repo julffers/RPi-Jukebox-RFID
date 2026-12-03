@@ -158,7 +158,12 @@ Leistung
 - [x] Fehleranzeige und Verbindungsstatus in der Web App
   - Banner, wenn die Phoniebox nicht erreichbar ist (nach 2 s, damit kurze Neustarts nicht aufblinken)
   - Meldung bei fehlgeschlagenen Aktionen mit der Fehlermeldung des Backends
-- [ ] Einstellungsseite für die wichtigsten Optionen aus `jukebox.yaml`
+- [x] Einstellungsseite für die wichtigsten Optionen aus `jukebox.yaml`
+  - Karte „Weitere Einstellungen“: Startlautstärke, Start-/Ausschaltton und deren Lautstärke,
+    „Weiter“ am Listenende, Sprache der Ansagen, Bluetooth-Umschaltung und -Tasten, WLAN-Stromsparen
+  - Feste Liste im Backend (`jukebox/box_settings.py`), jeder Wert wird geprüft und sofort
+    gespeichert; Optionen, die erst nach einem Neustart wirken, bieten „Jetzt neu starten“ an
+  - Neu: `jingle.play_startup_sound` / `play_shutdown_sound` schalten die Töne ab, ohne den Pfad zu verlieren
 - [ ] Systeminfo und Log-Anzeige, Debug-Logging ein/aus
 - [ ] WLAN-Konfiguration
 - [x] Karten-Dialog: manuelle Karten-ID, Optionen pro Karte

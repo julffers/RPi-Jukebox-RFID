@@ -9,6 +9,7 @@ import jukebox.plugs as plugin
 import jukebox.utils
 from jukebox.daemon import get_jukebox_daemon
 import jukebox.cfghandler
+import jukebox.box_settings as box_settings
 
 logger = logging.getLogger('jb.misc')
 cfg = jukebox.cfghandler.get_handler('jukebox')
@@ -117,6 +118,24 @@ def get_app_settings():
     return {
         'show_covers': show_covers
     }
+
+
+@plugin.register
+def get_box_settings():
+    """Return the jukebox.yaml settings that can be changed in the Web App
+
+    Includes which settings only take effect after a restart, and which of them were
+    changed since the Jukebox started"""
+    return box_settings.get_settings(cfg)
+
+
+@plugin.register
+def set_box_setting(key: str, value):
+    """Change one jukebox.yaml setting, e.g. ``set_box_setting('jingle.volume', 30)``
+
+    Only the settings returned by :func:`get_box_settings` can be changed. The value is checked
+    and saved right away. Returns whether a restart is required for the change to take effect."""
+    return box_settings.set_setting(cfg, key, value)
 
 
 @plugin.register

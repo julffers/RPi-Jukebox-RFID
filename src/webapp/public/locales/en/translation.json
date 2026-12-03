@@ -481,6 +481,59 @@
     },
     "systemcontrols": {
       "title": "System Controls"
+    },
+    "box": {
+      "title": "More settings",
+      "description": "Stored in jukebox.yaml.",
+      "error": "The settings could not be loaded.",
+      "after-restart": "Takes effect after restarting the Jukebox.",
+      "restart-required": "Some changes take effect after restarting the Jukebox.",
+      "restarting": "The Jukebox is restarting …",
+      "restart": "Restart now",
+      "sections": {
+        "sound": "Sound",
+        "playback": "Playback",
+        "speech": "Speech",
+        "devices": "Devices and network"
+      },
+      "items": {
+        "startup-volume": {
+          "label": "Set the volume at start",
+          "unset": "Off: the Jukebox starts with the volume it had last."
+        },
+        "startup-sound": {
+          "label": "Play the startup sound"
+        },
+        "shutdown-sound": {
+          "label": "Play the shutdown sound"
+        },
+        "jingle-volume": {
+          "label": "Own volume for the startup and shutdown sound",
+          "unset": "Off: the sounds play at the current volume."
+        },
+        "end-of-playlist": {
+          "label": "“Next” at the end of the playlist",
+          "choices": {
+            "none": "Do nothing",
+            "rewind": "Start from the beginning",
+            "stop": "Stop playback"
+          }
+        },
+        "speech-language": {
+          "label": "Language",
+          "help": "For announcements like “say my IP address”."
+        },
+        "toggle-on-connect": {
+          "label": "Switch to Bluetooth when a device connects"
+        },
+        "bluetooth-buttons": {
+          "label": "Use the buttons of Bluetooth headphones and speakers"
+        },
+        "wlan-power": {
+          "label": "Turn off WiFi power saving",
+          "help": "Keeps the Jukebox reachable over WiFi."
+        }
+      }
     }
   },
   "status": {

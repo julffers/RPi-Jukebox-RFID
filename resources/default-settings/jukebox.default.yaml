@@ -60,6 +60,9 @@ pulse:
       # Leave pulse_sink_name unfilled to disable secondary output
       # pulse_sink_name: bluez_sink.C4_FB_20_63_CO_FE.a2dp_sink
 jingle:
+  # Switch the startup and shutdown sounds on or off (also in the Web App settings)
+  play_startup_sound: true
+  play_shutdown_sound: true
    # Supported file formats as jingles: *.wav and *.mp3. Note that *.wav is faster!
   startup_sound: ../../resources/audio/startupsound.wav
   # startup_sound: ../../resources/audio/startupsound.mp3

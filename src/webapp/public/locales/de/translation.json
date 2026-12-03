@@ -479,6 +479,59 @@
     },
     "systemcontrols": {
       "title": "Systemsteuerung"
+    },
+    "box": {
+      "title": "Weitere Einstellungen",
+      "description": "Gespeichert in jukebox.yaml.",
+      "error": "Die Einstellungen konnten nicht geladen werden.",
+      "after-restart": "Wirkt nach einem Neustart der Jukebox.",
+      "restart-required": "Einige Änderungen wirken erst nach einem Neustart der Jukebox.",
+      "restarting": "Die Jukebox startet neu …",
+      "restart": "Jetzt neu starten",
+      "sections": {
+        "sound": "Klang",
+        "playback": "Wiedergabe",
+        "speech": "Sprachausgabe",
+        "devices": "Geräte und Netzwerk"
+      },
+      "items": {
+        "startup-volume": {
+          "label": "Lautstärke beim Start festlegen",
+          "unset": "Aus: Die Jukebox startet mit der zuletzt eingestellten Lautstärke."
+        },
+        "startup-sound": {
+          "label": "Startton abspielen"
+        },
+        "shutdown-sound": {
+          "label": "Ton beim Ausschalten abspielen"
+        },
+        "jingle-volume": {
+          "label": "Eigene Lautstärke für Start- und Ausschaltton",
+          "unset": "Aus: Die Töne spielen mit der aktuellen Lautstärke."
+        },
+        "end-of-playlist": {
+          "label": "„Weiter“ am Ende der Wiedergabeliste",
+          "choices": {
+            "none": "Nichts tun",
+            "rewind": "Von vorn beginnen",
+            "stop": "Wiedergabe stoppen"
+          }
+        },
+        "speech-language": {
+          "label": "Sprache",
+          "help": "Für Ansagen wie „IP-Adresse vorlesen“."
+        },
+        "toggle-on-connect": {
+          "label": "Zu Bluetooth wechseln, wenn ein Gerät sich verbindet"
+        },
+        "bluetooth-buttons": {
+          "label": "Tasten von Bluetooth-Kopfhörern und -Lautsprechern verwenden"
+        },
+        "wlan-power": {
+          "label": "WLAN-Stromsparen ausschalten",
+          "help": "Hält die Jukebox im WLAN erreichbar."
+        }
+      }
     }
   },
   "status": {

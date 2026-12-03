@@ -373,6 +373,22 @@ const commands = {
     argKeys: ['settings'],
   },
 
+  getBoxSettings: {
+    _package: 'misc',
+    plugin: 'get_box_settings',
+  },
+
+  setBoxSetting: {
+    _package: 'misc',
+    plugin: 'set_box_setting',
+    argKeys: ['key', 'value'],
+  },
+
+  restartService: {
+    _package: 'host',
+    plugin: 'restart_service',
+  },
+
   // Synchronisation
   'sync_rfidcards_all': {
     _package: 'sync_rfidcards',

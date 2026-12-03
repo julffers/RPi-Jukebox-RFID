@@ -100,7 +100,9 @@ def play_shutdown():
 
 @plugin.finalize
 def finalize():
-    if 'startup_sound' in cfg['jingle']:
+    if not cfg.getn('jingle', 'play_startup_sound', default=True):
+        logger.debug("Startup sound is switched off")
+    elif 'startup_sound' in cfg['jingle']:
         plugin.call_ignore_errors('jingle', 'play_startup', as_thread=True, thread_name='StartJingle')
     else:
         logger.debug("No startup sound in config file")
@@ -110,7 +112,9 @@ def finalize():
 def atexit(signal_id: int, **ignored_kwargs):
     # Only play the shutdown sound when terminated with a proper command. Not on Ctrl-C (faster exit for developers :-)
     if signal_id == signal.SIGTERM:
-        if 'shutdown_sound' in cfg['jingle']:
+        if not cfg.getn('jingle', 'play_shutdown_sound', default=True):
+            logger.debug("Shutdown sound is switched off")
+        elif 'shutdown_sound' in cfg['jingle']:
             # Never play the shutdown sound as thread!
             # It causes a race condition with the plugin volume, which shuts down faster
             # But we need to have the plugin volume to reset the volume level after the sound was played

@@ -3,6 +3,30 @@ import { expect, test } from '@playwright/test';
 const rpcResults = {
   get_app_settings: { show_covers: false },
   get_autohotspot_status: 'inactive',
+  get_box_settings: {
+    values: {
+      'pulse.startup_volume': 40,
+      'jingle.volume': null,
+      'jingle.play_startup_sound': true,
+      'jingle.play_shutdown_sound': true,
+      'speaking_text.lang': 'de',
+      'playermpd.end_of_playlist_next_action': 'none',
+      'pulse.toggle_on_connect': true,
+      'bluetooth_audio_buttons.enable': true,
+      'host.wlan_power.disable_power_down': true,
+    },
+    restart: [
+      'bluetooth_audio_buttons.enable',
+      'host.wlan_power.disable_power_down',
+      'playermpd.end_of_playlist_next_action',
+      'pulse.toggle_on_connect',
+    ],
+    restart_required: [],
+    choices: {
+      'playermpd.end_of_playlist_next_action': ['none', 'rewind', 'stop'],
+      'speaking_text.lang': ['de', 'en'],
+    },
+  },
   get_disk_usage: { used: 8_000, total: 32_000 },
   get_folder_content: [
     {
@@ -854,4 +878,35 @@ test('editing a card shows its stored options', async ({ page }) => {
 
   await expect(page.getByRole('switch', { name: 'Do nothing on removal' })).toBeChecked();
   await expect(page.getByRole('switch', { name: 'Repeat immediately' })).not.toBeChecked();
+});
+
+test('more settings are saved and offer a restart when needed', async ({ page }) => {
+  const consoleErrors = collectConsoleErrors(page);
+  const { rpcCalls } = await mockBackend(page);
+  await page.route('**/api/v1/rpc', async (route, request) => {
+    const payload = request.postDataJSON();
+    if (payload.plugin !== 'set_box_setting') return route.fallback();
+    rpcCalls.push(payload);
+    await route.fulfill({
+      body: JSON.stringify({
+        id: payload.id,
+        result: { ...payload.kwargs, restart_required: true },
+      }),
+      contentType: 'application/json',
+    });
+  });
+  await page.goto('/#/settings');
+
+  const wlan = page.getByRole('switch', { name: 'Turn off WiFi power saving' });
+  await expect(wlan).toBeChecked();
+  await wlan.click();
+
+  await expect.poll(() => rpcCalls.find(call => call.plugin === 'set_box_setting')?.kwargs)
+    .toEqual({ key: 'host.wlan_power.disable_power_down', value: false });
+  await expect(wlan).not.toBeChecked();
+  await expect(page.getByText('Some changes take effect after restarting the Jukebox.')).toBeVisible();
+  await page.getByRole('button', { name: 'Restart now' }).click();
+  await expect.poll(() => rpcCalls.some(call => call.plugin === 'restart_service')).toBe(true);
+  await expect(page.getByText('The Jukebox is restarting …')).toBeVisible();
+  expect(consoleErrors).toEqual([]);
 });
