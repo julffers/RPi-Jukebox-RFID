@@ -1,0 +1,178 @@
+"""
+Optional password protection for the Web App and the HTTP API
+
+When a password is set, every request below ``/api/`` needs a session cookie, except the
+paths in :data:`PUBLIC_PATHS`. The Web App asks for the password and gets the cookie from
+``POST /api/v1/auth/login``. The static files of the Web App stay public, they contain no data.
+
+The password is stored as scrypt hash in jukebox.yaml (``webapp.access``). Session cookies are
+signed with a secret and the password hash: changing the password ends all sessions.
+Remove ``webapp.access`` from jukebox.yaml to switch the protection off without the password.
+
+Native clients use the ZeroMQ RPC on 127.0.0.1, which is not affected.
+"""
+
+import base64
+import hashlib
+import hmac
+import logging
+import secrets
+import threading
+import time
+from typing import Optional
+
+logger = logging.getLogger('jb.api.access')
+
+COOKIE_NAME = 'phoniebox_session'
+SESSION_SECONDS = 180 * 24 * 3600
+MIN_PASSWORD_LENGTH = 4
+MAX_PASSWORD_LENGTH = 128
+
+#: Paths that never need a session
+PUBLIC_PATHS = frozenset((
+    '/api/v1/health',
+    '/api/v1/auth',
+    '/api/v1/auth/login',
+    '/api/v1/auth/logout',
+    # The browser returns here from Spotify; the request is protected by the OAuth state
+    '/api/v1/spotify/oauth/callback',
+))
+
+# scrypt parameters: about 16 MiB and well below a second on a Raspberry Pi Zero 2 W
+SCRYPT_N = 2 ** 14
+SCRYPT_R = 8
+SCRYPT_P = 1
+
+#: After this many wrong passwords within LOCK_WINDOW_SECONDS, logins are refused for LOCK_SECONDS
+MAX_FAILURES = 10
+LOCK_WINDOW_SECONDS = 300
+LOCK_SECONDS = 60
+
+
+def _b64(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).decode('ascii').rstrip('=')
+
+
+def _unb64(text: str) -> bytes:
+    return base64.urlsafe_b64decode(text + '=' * (-len(text) % 4))
+
+
+def hash_password(password: str, salt: Optional[bytes] = None) -> str:
+    salt = salt if salt is not None else secrets.token_bytes(16)
+    digest = hashlib.scrypt(password.encode('utf-8'), salt=salt, n=SCRYPT_N, r=SCRYPT_R, p=SCRYPT_P, dklen=32)
+    return f'scrypt${SCRYPT_N}${SCRYPT_R}${SCRYPT_P}${_b64(salt)}${_b64(digest)}'
+
+
+def verify_password(password: str, stored: str) -> bool:
+    try:
+        scheme, n, r, p, salt, digest = stored.split('$')
+        if scheme != 'scrypt':
+            return False
+        actual = hashlib.scrypt(password.encode('utf-8'), salt=_unb64(salt), n=int(n), r=int(r), p=int(p),
+                                dklen=len(_unb64(digest)))
+    except (ValueError, TypeError):
+        return False
+    return hmac.compare_digest(actual, _unb64(digest))
+
+
+def validate_new_password(password) -> str:
+    if not isinstance(password, str) or not MIN_PASSWORD_LENGTH <= len(password) <= MAX_PASSWORD_LENGTH:
+        raise ValueError(f'The password must have {MIN_PASSWORD_LENGTH} to {MAX_PASSWORD_LENGTH} characters')
+    return password
+
+
+class AccessControl:
+    """Password, session tokens and login throttling
+
+    :param cfg: The jukebox.yaml configuration handler
+    :param clock: Time source, for tests
+    """
+
+    def __init__(self, cfg, clock=time.time):
+        self._cfg = cfg
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._failures = []
+        self._locked_until = 0.0
+
+    # Configuration --------------------------------------------------------
+    def _password_hash(self) -> Optional[str]:
+        value = self._cfg.getn('webapp', 'access', 'password_hash', default=None)
+        return value if isinstance(value, str) and value else None
+
+    @property
+    def enabled(self) -> bool:
+        return self._password_hash() is not None
+
+    def _secret(self) -> bytes:
+        secret = self._cfg.getn('webapp', 'access', 'secret', default=None)
+        if not isinstance(secret, str) or len(secret) < 32:
+            secret = secrets.token_hex(32)
+            with self._cfg:
+                self._cfg.setn('webapp', 'access', 'secret', value=secret)
+                self._cfg.save(only_if_changed=True)
+        return secret.encode('ascii')
+
+    def set_password(self, password: str) -> None:
+        password = validate_new_password(password)
+        with self._cfg:
+            self._cfg.setn('webapp', 'access', 'password_hash', value=hash_password(password))
+            # A new secret ends all sessions, including those of the old password
+            self._cfg.setn('webapp', 'access', 'secret', value=secrets.token_hex(32))
+            self._cfg.save(only_if_changed=True)
+        logger.info("Access protection: password set")
+
+    def disable(self) -> None:
+        with self._cfg:
+            access = self._cfg.getn('webapp', 'access', default=None)
+            if access is not None:
+                self._cfg['webapp']['access'] = {}
+                self._cfg.save(only_if_changed=True)
+        logger.info("Access protection: switched off")
+
+    # Sessions -------------------------------------------------------------
+    def _signature(self, expires: int) -> str:
+        message = f'{expires}|{self._password_hash()}'.encode('utf-8')
+        return _b64(hmac.new(self._secret(), message, hashlib.sha256).digest())
+
+    def create_token(self) -> str:
+        expires = int(self._clock()) + SESSION_SECONDS
+        return f'v1.{expires}.{self._signature(expires)}'
+
+    def token_valid(self, token: Optional[str]) -> bool:
+        if not token or not self.enabled:
+            return False
+        try:
+            version, expires, signature = token.split('.')
+            expires = int(expires)
+        except ValueError:
+            return False
+        if version != 'v1' or expires < self._clock():
+            return False
+        return hmac.compare_digest(signature, self._signature(expires))
+
+    def request_allowed(self, path: str, cookie: Optional[str]) -> bool:
+        if path in PUBLIC_PATHS or not self.enabled:
+            return True
+        return self.token_valid(cookie)
+
+    # Login ----------------------------------------------------------------
+    def login_locked(self) -> bool:
+        with self._lock:
+            return self._clock() < self._locked_until
+
+    def check_login(self, password) -> bool:
+        """True if *password* is right. Counts failures; see :meth:`login_locked`"""
+        stored = self._password_hash()
+        ok = stored is not None and isinstance(password, str) and verify_password(password, stored)
+        with self._lock:
+            now = self._clock()
+            if ok:
+                self._failures.clear()
+                return True
+            self._failures = [t for t in self._failures if now - t < LOCK_WINDOW_SECONDS] + [now]
+            if len(self._failures) >= MAX_FAILURES:
+                self._locked_until = now + LOCK_SECONDS
+                self._failures.clear()
+                logger.warning(f"Access protection: too many wrong passwords, logins locked for {LOCK_SECONDS} s")
+        return False

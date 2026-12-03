@@ -15,7 +15,7 @@ Debugging your setup runs in several steps
 ## The short answer
 
 ```bash
-shared/logs/app.log   : Complete Debug Messages
+shared/logs/app.log   : All messages (debug messages only if switched on)
 shared/logs/errors.log: Only Errors and Warnings
 ```
 
@@ -23,10 +23,13 @@ These files always contain the messages of the current run only.
 The logs of previous runs are post-fixed with `.1`, e.g. `app.log.1`. This is useful for debugging issues during
 shutdown of the service.
 
-The logs are also available via the Web Server:
+The Web App shows the end of both logs under Settings → System info and log. There you can also
+switch debug messages on (`logging.debug` in `jukebox.yaml`, off by default to spare the SD card).
+The complete files are available via the Web Server:
 
 ```text
-http://ip.of.your.box/logs
+http://ip.of.your.box/api/v1/logs/app.log
+http://ip.of.your.box/api/v1/logs/errors.log
 ```
 
 > [!IMPORTANT]
@@ -39,7 +42,8 @@ and if present, uses that configuration for logging. This file is created by the
 The default configuration file is also provided in `resources/default-settings/logger.default.yaml`.
 We use Python's logging module to provide the debug messages which is configured through this file.
 
-**We are still in the Pre-Release phase which means full debug logging is enabled by default.**
+Debug messages are only written to `app.log` when switched on in the Web App or with
+`logging.debug: true` in `jukebox.yaml`.
 
 ### Default logging configuration
 

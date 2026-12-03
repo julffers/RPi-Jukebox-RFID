@@ -181,7 +181,12 @@ Leistung
     „Andere Karte“ wechselt die ID; bereits registrierte Karten werden angezeigt
   - Schalter „Sofort wiederholen“ (`ignore_same_id_delay`) und „Beim Entfernen nichts tun“
     (`ignore_card_removal_action`), beim Bearbeiten aus der Kartendatenbank geladen
-- [ ] Optionaler Zugriffsschutz für Web App und API
+- [x] Optionaler Zugriffsschutz für Web App und API
+  - Passwort in den Einstellungen (scrypt-Hash in `jukebox.yaml`), Anmeldeseite, Sitzungs-Cookie
+    (HttpOnly, SameSite) für ein halbes Jahr; neues Passwort beendet alle anderen Sitzungen
+  - Zentrale Prüfung im API-Server für alle `/api/v1`-Pfade inkl. WebSocket; Sperre nach 10 Fehlversuchen
+  - Offenes `/logs`-Verzeichnis in nginx entfernt, Logs jetzt über `/api/v1/logs/…` (geschützt)
+  - Doku: [Settings in the Web App](documentation/builders/webapp-settings.md), auch für vergessene Passwörter
 
 ## Phase 5: Installation und Update
 

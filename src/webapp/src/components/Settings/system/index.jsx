@@ -235,6 +235,17 @@ const LogView = () => {
           <Button disabled={!lines.length || !navigator.clipboard} onClick={copy} size="small">
             {t(copied ? 'settings.system.log.copied' : 'settings.system.log.copy')}
           </Button>
+          {tail?.file &&
+            <Button
+              component="a"
+              href={`/api/v1/logs/${tail.file}`}
+              rel="noopener"
+              size="small"
+              target="_blank"
+            >
+              {t('settings.system.log.full')}
+            </Button>
+          }
         </Stack>
         <TextField
           fullWidth

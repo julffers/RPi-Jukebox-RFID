@@ -571,7 +571,8 @@
         "last-lines": "The last {{count}} lines of {{file}}",
         "all-lines": "{{count}} lines of {{file}}",
         "empty": "No entries.",
-        "content": "Log content"
+        "content": "Log content",
+        "full": "Whole file"
       }
     },
     "wifi": {
@@ -613,10 +614,40 @@
         "confirm": "Switch",
         "done": "The Phoniebox switches to “{{ssid}}” …"
       }
+    },
+    "access": {
+      "title": "Access protection",
+      "description": "A password for the Web App, e.g. so that children or guests do not change settings.",
+      "on": "The Web App is protected with a password. Each device logs in once.",
+      "off": "Everyone in the WiFi network can use the Web App.",
+      "new-password": "New password",
+      "repeat": "Repeat password",
+      "password-help": "At least {{count}} characters.",
+      "mismatch": "The passwords differ.",
+      "enable": "Set password",
+      "change": "Change password",
+      "disable": "Switch off",
+      "logout": "Log out",
+      "enabled": "Access protection is on. Other devices must log in now.",
+      "changed": "The password was changed. Other devices must log in again.",
+      "disabled": "Access protection is off.",
+      "failed": "That did not work: {{message}}",
+      "load-failed": "The access protection could not be loaded."
     }
   },
   "status": {
     "offline": "No connection to the Phoniebox. Trying again …",
     "action-failed": "Action failed: {{message}}"
+  },
+  "auth": {
+    "password": "Password",
+    "login": {
+      "title": "Phoniebox",
+      "description": "This Phoniebox is protected with a password.",
+      "button": "Log in",
+      "wrong": "The password is wrong.",
+      "locked": "Too many wrong attempts. Wait a minute.",
+      "failed": "Logging in did not work. Is the Phoniebox reachable?"
+    }
   }
 }

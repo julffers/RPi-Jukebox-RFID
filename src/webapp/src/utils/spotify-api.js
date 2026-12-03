@@ -1,3 +1,5 @@
+import { reportAuthRequired } from './app-status';
+
 const SPOTIFY_ENDPOINT = '/api/v1/spotify';
 
 class SpotifyApiError extends Error {
@@ -20,6 +22,7 @@ const spotifyRequest = async (path = '', options = {}) => {
       // The generic response below covers invalid error bodies.
     }
   }
+  if (response.status === 401) reportAuthRequired();
   if (!response.ok) {
     throw new SpotifyApiError(
       data?.error?.code || 'request_failed',

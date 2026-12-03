@@ -569,7 +569,8 @@
         "last-lines": "Die letzten {{count}} Zeilen aus {{file}}",
         "all-lines": "{{count}} Zeilen aus {{file}}",
         "empty": "Keine Einträge.",
-        "content": "Protokollinhalt"
+        "content": "Protokollinhalt",
+        "full": "Ganze Datei"
       }
     },
     "wifi": {
@@ -611,10 +612,40 @@
         "confirm": "Wechseln",
         "done": "Die Phoniebox wechselt zu „{{ssid}}“ …"
       }
+    },
+    "access": {
+      "title": "Zugriffsschutz",
+      "description": "Ein Passwort für die Web App, z. B. damit Kinder oder Gäste nichts verstellen.",
+      "on": "Die Web App ist mit einem Passwort geschützt. Jedes Gerät meldet sich einmal an.",
+      "off": "Jeder im WLAN kann die Web App benutzen.",
+      "new-password": "Neues Passwort",
+      "repeat": "Passwort wiederholen",
+      "password-help": "Mindestens {{count}} Zeichen.",
+      "mismatch": "Die Passwörter sind verschieden.",
+      "enable": "Passwort festlegen",
+      "change": "Passwort ändern",
+      "disable": "Schutz ausschalten",
+      "logout": "Abmelden",
+      "enabled": "Der Zugriffsschutz ist an. Andere Geräte müssen sich jetzt anmelden.",
+      "changed": "Das Passwort wurde geändert. Andere Geräte müssen sich neu anmelden.",
+      "disabled": "Der Zugriffsschutz ist aus.",
+      "failed": "Das hat nicht geklappt: {{message}}",
+      "load-failed": "Der Zugriffsschutz konnte nicht geladen werden."
     }
   },
   "status": {
     "offline": "Keine Verbindung zur Phoniebox. Neuer Versuch läuft …",
     "action-failed": "Aktion fehlgeschlagen: {{message}}"
+  },
+  "auth": {
+    "password": "Passwort",
+    "login": {
+      "title": "Phoniebox",
+      "description": "Diese Phoniebox ist mit einem Passwort geschützt.",
+      "button": "Anmelden",
+      "wrong": "Das Passwort ist falsch.",
+      "locked": "Zu viele falsche Versuche. Warte eine Minute.",
+      "failed": "Die Anmeldung hat nicht geklappt. Ist die Phoniebox erreichbar?"
+    }
   }
 }

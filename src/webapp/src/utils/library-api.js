@@ -1,4 +1,5 @@
 import { clearAlbumListCache } from './library-cache';
+import { reportAuthRequired } from './app-status';
 
 const LIBRARY_ENDPOINT = '/api/v1/library';
 
@@ -47,6 +48,7 @@ const responseData = async (response) => {
     if (response.ok) return data;
   }
 
+  if (response.status === 401) reportAuthRequired();
   if (!response.ok) {
     throw new LibraryApiError(
       data?.error?.code || 'request_failed',

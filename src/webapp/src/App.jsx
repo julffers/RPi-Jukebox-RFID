@@ -5,6 +5,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import Grid from '@mui/material/Grid';
 
 import AppSettingsProvider from './context/appsettings';
+import AuthGate from './components/Auth';
 import PubSubProvider from './context/pubsub';
 import PlayerProvider from './context/player';
 import AppStatus from './components/Status';
@@ -47,7 +48,9 @@ export default function WrappedApp() {
         <CircularProgress aria-label="Loading page" />
       </Box>
     }>
-      <App />
+      <AuthGate>
+        <App />
+      </AuthGate>
     </Suspense>
   );
 }

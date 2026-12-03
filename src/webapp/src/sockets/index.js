@@ -10,7 +10,7 @@ import {
   encodeMessage,
   preparePayload
 } from './utils';
-import { reportConnection } from '../utils/app-status';
+import { reportAuthRequired, reportConnection } from '../utils/app-status';
 
 const REQUEST_TIMEOUT_MS = 15000;
 const RECONNECT_MIN_MS = 1000;
@@ -171,6 +171,9 @@ const socketRequest = async (_package, plugin, method, kwargs) => {
     });
     const body = await response.text();
 
+    if (response.status === 401) {
+      reportAuthRequired();
+    }
     if (!response.ok) {
       return Promise.reject(`RPC request failed with HTTP ${response.status}.`);
     }

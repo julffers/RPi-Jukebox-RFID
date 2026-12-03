@@ -5,6 +5,7 @@
 * [Installing Phoniebox future3](./installation.md)
 * [Update](./update.md)
 * [Import from Version 2](./import-v2.md)
+* [Settings in the Web App](./webapp-settings.md)
 * [Configuring Phoniebox](./configuration.md)
 
 ## Features

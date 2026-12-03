@@ -152,6 +152,7 @@ async function mockBackend(
     streamingLibrary = false,
     spotifyConnected = true,
     spotifyLibrary = false,
+    authPassword = null,
     timerEvents = {},
   } = {},
 ) {
@@ -172,6 +173,30 @@ async function mockBackend(
       body: JSON.stringify({
         entries: rpcResults.get_folder_content,
       }),
+      contentType: 'application/json',
+      status: 200,
+    });
+  });
+
+  // Access protection: a session cookie after login with authPassword
+  let loggedIn = false;
+  await page.route('**/api/v1/auth**', async route => {
+    const url = new URL(route.request().url());
+    const enabled = authPassword !== null;
+    if (url.pathname === '/api/v1/auth/login') {
+      const { password } = route.request().postDataJSON();
+      if (password !== authPassword) {
+        await route.fulfill({
+          body: JSON.stringify({ error: { code: 'http_error', message: 'Wrong password.' } }),
+          contentType: 'application/json',
+          status: 401,
+        });
+        return;
+      }
+      loggedIn = true;
+    }
+    await route.fulfill({
+      body: JSON.stringify({ enabled, authenticated: !enabled || loggedIn }),
       contentType: 'application/json',
       status: 200,
     });
@@ -989,4 +1014,24 @@ test('a WiFi network is saved from the networks in range', async ({ page }) => {
     .toEqual({ ssid: 'Ferienhaus', password: 'urlaub2026', hidden: false });
   await expect(page.getByText('WiFi “Ferienhaus” saved.')).toBeVisible();
   expect(consoleErrors).toEqual([]);
+});
+
+test('a protected Phoniebox asks for the password first', async ({ page }) => {
+  const consoleErrors = collectConsoleErrors(page);
+  const { rpcCalls } = await mockBackend(page, { authPassword: 'geheim' });
+  await page.goto('/');
+
+  const password = page.getByLabel('Password');
+  await expect(password).toBeVisible();
+  await expect(page.locator('.MuiBottomNavigation-root')).toHaveCount(0);
+  expect(rpcCalls).toEqual([]);
+
+  await password.fill('falsch');
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await expect(page.getByText('The password is wrong.')).toBeVisible();
+
+  await page.getByLabel('Password').fill('geheim');
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await expect(page.locator('.MuiBottomNavigation-root')).toBeVisible();
+  expect(consoleErrors.filter(error => !error.includes('401'))).toEqual([]);
 });

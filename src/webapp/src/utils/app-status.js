@@ -9,6 +9,8 @@ let state = {
   connection: 'connecting',
   // Last failed action: { id, command, message }
   error: null,
+  // Counts the requests the backend refused for a missing login (access protection)
+  authRequired: 0,
 };
 let errorId = 0;
 
@@ -44,12 +46,17 @@ export const reportError = (command, error) => {
   setState({ error: { id: errorId, command, message } });
 };
 
+// The backend answered 401: the session ended or the password changed
+export const reportAuthRequired = () => {
+  setState({ authRequired: state.authRequired + 1 });
+};
+
 export const clearError = () => {
   if (state.error) setState({ error: null });
 };
 
 // Only for tests
 export const resetAppStatus = () => {
-  state = { connection: 'connecting', error: null };
+  state = { connection: 'connecting', error: null, authRequired: 0 };
   notify();
 };

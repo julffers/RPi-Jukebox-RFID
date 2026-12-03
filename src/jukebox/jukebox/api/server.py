@@ -4,6 +4,7 @@
 import asyncio
 import json
 import logging
+import os
 import threading
 from concurrent.futures import ThreadPoolExecutor
 
@@ -16,6 +17,8 @@ import zmq
 from zmq.eventloop.zmqstream import ZMQStream
 
 import jukebox.cfghandler
+import misc.loggingext
+from jukebox.api.access import AccessControl, COOKIE_NAME, SESSION_SECONDS
 from jukebox.library import (
     LibraryError,
     MAX_UPLOAD_SIZE,
@@ -100,6 +103,24 @@ class EventBroker:
 
         if future is not None:
             future.add_done_callback(lambda completed: completed.exception())
+
+
+class ProtectedApplication(tornado.web.Application):
+    """Answers 401 for requests without a valid session while access protection is on"""
+
+    def find_handler(self, request, **kwargs):
+        access = self.settings.get('access')
+        if access is not None:
+            morsel = request.cookies.get(COOKIE_NAME)
+            if not access.request_allowed(request.path, morsel.value if morsel else None):
+                return self.get_handler_delegate(request, UnauthorizedHandler)
+        return super().find_handler(request, **kwargs)
+
+
+class UnauthorizedHandler(tornado.web.RequestHandler):
+    def prepare(self):
+        self.set_status(401)
+        self.finish({'error': {'code': 'unauthorized', 'message': 'Login required.'}})
 
 
 class HealthHandler(tornado.web.RequestHandler):
@@ -595,6 +616,106 @@ class SpotifyCallbackHandler(tornado.web.RequestHandler):
         )
 
 
+class AuthHandler(JsonErrorHandler):
+    """Access protection: state, login, logout and password"""
+
+    def initialize(self, access, action):
+        self.access = access
+        self.action = action
+
+    def _cookie_valid(self):
+        return self.access is not None and self.access.token_valid(self.get_cookie(COOKIE_NAME))
+
+    def _state(self):
+        enabled = self.access is not None and self.access.enabled
+        return {'enabled': enabled, 'authenticated': not enabled or self._cookie_valid()}
+
+    def _set_session(self):
+        self.set_cookie(COOKIE_NAME, self.access.create_token(), path='/', max_age=SESSION_SECONDS,
+                        httponly=True, samesite='Lax')
+
+    def _json_body(self):
+        content_type = self.request.headers.get('Content-Type', '')
+        if content_type.split(';', 1)[0].strip().lower() != 'application/json':
+            # Plain forms from other sites cannot send JSON without a CORS preflight
+            raise tornado.web.HTTPError(415, reason='Content-Type must be application/json.')
+        try:
+            body = json.loads(self.request.body or b'{}')
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            raise tornado.web.HTTPError(400, reason='Malformed JSON.')
+        if not isinstance(body, dict):
+            raise tornado.web.HTTPError(400, reason='Request must be an object.')
+        return body
+
+    def get(self):
+        if self.action != 'state':
+            raise tornado.web.HTTPError(405)
+        self.write(self._state())
+
+    async def post(self):
+        if self.action == 'logout':
+            self.clear_cookie(COOKIE_NAME, path='/')
+            enabled = self.access is not None and self.access.enabled
+            self.write({'enabled': enabled, 'authenticated': not enabled})
+            return
+        if self.action != 'login' or self.access is None:
+            raise tornado.web.HTTPError(405)
+        body = self._json_body()
+        if not self.access.enabled:
+            self.write(self._state())
+            return
+        if self.access.login_locked():
+            raise tornado.web.HTTPError(429, reason='Too many wrong passwords. Try again in a minute.')
+        ok = await tornado.ioloop.IOLoop.current().run_in_executor(
+            None, self.access.check_login, body.get('password'))
+        if not ok:
+            # Slow down guessing
+            await asyncio.sleep(1)
+            raise tornado.web.HTTPError(401, reason='Wrong password.')
+        self._set_session()
+        self.write({'enabled': True, 'authenticated': True})
+
+    async def put(self):
+        if self.action != 'password' or self.access is None:
+            raise tornado.web.HTTPError(405)
+        body = self._json_body()
+        try:
+            await tornado.ioloop.IOLoop.current().run_in_executor(
+                None, self.access.set_password, body.get('password'))
+        except ValueError as error:
+            raise tornado.web.HTTPError(400, reason=str(error))
+        self._set_session()
+        self.write({'enabled': True, 'authenticated': True})
+
+    def delete(self):
+        if self.action != 'password' or self.access is None:
+            raise tornado.web.HTTPError(405)
+        self.access.disable()
+        self.clear_cookie(COOKIE_NAME, path='/')
+        self.write({'enabled': False, 'authenticated': True})
+
+
+class LogFileHandler(JsonErrorHandler):
+    """Download app.log or errors.log (replaces the open /logs directory of nginx)"""
+
+    HANDLERS = {'app.log': 'debug_file_handler', 'errors.log': 'error_file_handler'}
+
+    def get(self, name):
+        handlers = misc.loggingext.file_handlers(self.HANDLERS.get(name, ''))
+        if not handlers:
+            raise tornado.web.HTTPError(404, reason='Log file not written.')
+        handlers[0].flush()
+        try:
+            with open(handlers[0].baseFilename, 'rb') as stream:
+                content = stream.read()
+        except FileNotFoundError:
+            content = b''
+        self.set_header('Content-Type', 'text/plain; charset=utf-8')
+        self.set_header('Cache-Control', 'no-store')
+        self.set_header('Content-Disposition', f'inline; filename="{os.path.basename(name)}"')
+        self.write(content)
+
+
 class EventsHandler(tornado.websocket.WebSocketHandler):
     def initialize(self, broker):
         self.broker = broker
@@ -640,6 +761,7 @@ def make_application(
     library=None,
     library_executor=None,
     spotify_service=None,
+    access=None,
 ):
     if library is None:
         library = create_music_library()
@@ -648,9 +770,14 @@ def make_application(
     if spotify_service is None:
         from components.player.spotify_plugin import get_spotify_service
         spotify_service = get_spotify_service()
-    return tornado.web.Application(
+    return ProtectedApplication(
         [
             (r'/api/v1/health', HealthHandler),
+            (r'/api/v1/auth', AuthHandler, {'access': access, 'action': 'state'}),
+            (r'/api/v1/auth/login', AuthHandler, {'access': access, 'action': 'login'}),
+            (r'/api/v1/auth/logout', AuthHandler, {'access': access, 'action': 'logout'}),
+            (r'/api/v1/auth/password', AuthHandler, {'access': access, 'action': 'password'}),
+            (r'/api/v1/logs/(app\.log|errors\.log)', LogFileHandler),
             (r'/api/v1/rpc', RpcHandler),
             (r'/api/v1/events', EventsHandler, {'broker': broker}),
             (r'/api/v1/library/files', LibraryUploadHandler, {'library': library}),
@@ -695,6 +822,7 @@ def make_application(
                 {'spotify_service': spotify_service, 'executor': executor},
             ),
         ],
+        access=access,
         rpc_executor=executor,
         rpc_processor=rpc_processor,
         websocket_max_message_size=MAX_MESSAGE_SIZE,
@@ -739,6 +867,7 @@ class ApiServer(threading.Thread):
                 self.broker,
                 self._executor,
                 library_executor=self._library_executor,
+                access=AccessControl(cfg),
             )
             self._http_server = tornado.httpserver.HTTPServer(
                 application,

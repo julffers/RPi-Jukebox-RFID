@@ -2,6 +2,7 @@
 import { Grid } from '@mui/material';
 import { Route, Routes } from 'react-router-dom';
 
+import SettingsAccess from './access';
 import SettingsAudio from './audio/index';
 import SettingsAutoHotspot from './autohotspot';
 import SettingsBox from './box/index';
@@ -59,6 +60,9 @@ const SettingsOverview = () => {
       </Grid>
       <Grid>
         <SettingsAutoHotspot />
+      </Grid>
+      <Grid>
+        <SettingsAccess />
       </Grid>
     </Grid>
   );

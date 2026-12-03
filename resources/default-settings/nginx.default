@@ -51,16 +51,6 @@ server {
 		proxy_send_timeout 75s;
 	}
 
-	location /logs {
-			root %%INSTALLATION_PATH%%/shared;
-
-			autoindex on;
-			autoindex_exact_size off;
-			autoindex_localtime on;
-
-			default_type text/plain;
-	}
-
 	location @buildwebui {
  		 root %%INSTALLATION_PATH%%/resources/html;
 		 try_files /runbuildui.html =404;
