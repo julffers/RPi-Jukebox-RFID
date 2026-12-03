@@ -145,40 +145,90 @@ _load_install_config() {
     fi
 }
 
+# Ask what to do with an existing installation (interactive mode)
+_query_existing_install_action() {
+    print_c "
+What do you want to do?
+  1) Update: install the new software and keep your settings, cards,
+     audio files and playlists (the 'shared' folder) [default]
+  2) Fresh install: move the existing installation to a backup folder
+     and start with the default settings
+  3) Abort
+Your choice? [1/2/3]"
+    local response
+    read -r response
+    case "$response" in
+        ""|1) EXISTING_INSTALL_ACTION=keep ;;
+        2) EXISTING_INSTALL_ACTION=backup ;;
+        *) print_lc "Installation aborted."
+           exit 1 ;;
+    esac
+}
+
 _check_existing_installation() {
     if [[ -e "${INSTALLATION_PATH}" ]]; then
-        # Backward-compatible: the interactive flow keeps the hard abort.
-        if [[ "${NON_INTERACTIVE:-}" != "true" ]]; then
-            print_lc "
-############## EXISTING INSTALLATION FOUND ##############
-Rerunning the installation over an existing installation is
-currently not supported (overwrites settings, etc).
-Please backup your 'shared' folder and manually changed
-files and run the installation on a fresh image."
-            exit 1
-        fi
-
         print_lc "
 ############## EXISTING INSTALLATION FOUND ##############
 An existing installation was found at ${INSTALLATION_PATH}."
 
-        case "${EXISTING_INSTALL_ACTION:-backup}" in
-            remove)
-                print_lc "Removing existing installation (user chose 'Remove')."
-                rm -rf "${INSTALLATION_PATH}"
-                ;;
-            backup)
-                local ts backup_dir
-                ts=$(date +%Y%m%d-%H%M%S)
-                backup_dir="${INSTALLATION_PATH}.bak-${ts}"
-                print_lc "Backing up existing installation to ${backup_dir} (user chose 'Backup')."
-                mv "${INSTALLATION_PATH}" "${backup_dir}"
-                ;;
+        if [[ "${NON_INTERACTIVE:-}" != "true" ]]; then
+            _query_existing_install_action
+        fi
+
+        local action="${EXISTING_INSTALL_ACTION:-keep}"
+        local ts backup_dir
+        ts=$(date +%Y%m%d-%H%M%S)
+        backup_dir="${INSTALLATION_PATH}.bak-${ts}"
+        while [[ -e "${backup_dir}" ]]; do
+            backup_dir="${backup_dir}-1"
+        done
+        case "${action}" in
+            keep|backup|remove) ;;
             *)
-                print_lc "Unknown EXISTING_INSTALL_ACTION '${EXISTING_INSTALL_ACTION}'. Aborting."
+                print_lc "Unknown EXISTING_INSTALL_ACTION '${action}' (use keep, backup or remove). Aborting."
                 exit 1
                 ;;
         esac
+
+        # The Jukebox must not write to the files while they are moved
+        systemctl --user stop jukebox-daemon.service >/dev/null 2>&1 || true
+
+        case "${action}" in
+            keep)
+                print_lc "Updating: the software is reinstalled, the 'shared' folder is kept.
+The previous software is moved to ${backup_dir}."
+                mv "${INSTALLATION_PATH}" "${backup_dir}" || exit_on_error "Cannot move the existing installation."
+                KEEP_DATA_FROM="${backup_dir}"
+                ;;
+            remove)
+                print_lc "Removing existing installation (EXISTING_INSTALL_ACTION=remove)."
+                rm -rf "${INSTALLATION_PATH}"
+                ;;
+            backup)
+                print_lc "Backing up existing installation to ${backup_dir} (EXISTING_INSTALL_ACTION=backup)."
+                mv "${INSTALLATION_PATH}" "${backup_dir}" || exit_on_error "Cannot move the existing installation."
+                ;;
+        esac
+    fi
+}
+
+# Keep mode: move the user data of the previous installation into the new one.
+# The settings are migrated later by the Jukebox core setup.
+_restore_kept_data() {
+    if [[ -z "${KEEP_DATA_FROM:-}" ]]; then
+        return 0
+    fi
+    if [[ -d "${KEEP_DATA_FROM}/shared" ]]; then
+        print_lc "Restoring the 'shared' folder (settings, cards, audio files, playlists)"
+        rm -rf "${INSTALLATION_PATH}/shared"
+        mv "${KEEP_DATA_FROM}/shared" "${INSTALLATION_PATH}/shared" \
+            || exit_on_error "Cannot restore the 'shared' folder from ${KEEP_DATA_FROM}."
+    fi
+    # Reusing the Python environment saves a lot of time on small Pis. The
+    # installation path is the same, so the absolute paths inside stay valid.
+    if [[ -d "${KEEP_DATA_FROM}/.venv" ]]; then
+        log "Reusing the Python virtual environment"
+        mv "${KEEP_DATA_FROM}/.venv" "${INSTALLATION_PATH}/.venv" || log "Could not reuse the Python environment"
     fi
 }
 
@@ -337,8 +387,15 @@ log "Current User: $CURRENT_USER"
 log "User home dir: $HOME_PATH"
 
 _download_jukebox_source
+_restore_kept_data
 cd "${INSTALLATION_PATH}" || exit_on_error "ERROR: Changing to install dir failed."
 _load_sources
+
+if [[ -n "${KEEP_DATA_FROM:-}" ]]; then
+    FIN_MESSAGE="Your settings, cards, audio files and playlists were kept.
+The previous software is in ${KEEP_DATA_FROM}.
+Delete it when everything works: rm -rf ${KEEP_DATA_FROM}"
+fi
 
 welcome
 run_with_timer install

@@ -57,6 +57,8 @@ Each version below shows the interactive one-liner and the non-interactive varia
 
 After a successful installation, [configure your Phoniebox](configuration.md).
 
+To update an installed Phoniebox, see [Update](update.md).
+
 Spotify is an optional installer component. Before enabling it, create a
 Spotify developer app and choose the OAuth redirect URI for the Phoniebox.
 See the [Spotify setup guide](spotify.md#physical-phoniebox-setup).
@@ -148,7 +150,7 @@ The commands in the [Stable Release](#stable-release), [Pre-Release](#pre-releas
 > [!NOTE]
 > Behavior in non-interactive mode:
 >
-> * An existing installation does **not** abort the installer. It is backed up (`EXISTING_INSTALL_ACTION=backup`, the default) or removed (`EXISTING_INSTALL_ACTION=remove`) first.
+> * An existing installation is updated: the software is reinstalled and the `shared` folder with settings, cards and audio files is kept (`EXISTING_INSTALL_ACTION=keep`, the default). It can also be moved to a backup folder (`backup`) or removed (`remove`) first. See [Update](update.md).
 > * The welcome and the final reboot prompts are skipped. The calling process is responsible for rebooting the Pi afterwards (e.g. `sudo reboot`).
 > * If `ENABLE_RFID_READER=true` (the default), you **must** set `RFID_READER_MODULE` to one of the supported reader modules, otherwise the installer aborts.
 > * Readers that normally ask for device/pin selection (e.g. `generic_usb`, `generic_nfcpy`, `rc522_spi`) are configured **without any prompts** in non-interactive mode: `rc522_spi` uses the default wiring, `generic_usb`/`generic_nfcpy` auto-detect a uniquely connected device. If no unique device can be determined, the installer aborts with a clear message — provide the missing values with `RFID_READER_PARAMS` (e.g. `device_name=...` or `spi_ce=0;pin_irq=24`) to configure such a reader without any prompts.
@@ -173,7 +175,7 @@ ENABLE_SAMBA=false
 ENABLE_WEBAPP=true
 ENABLE_KIOSK_MODE=false
 UPDATE_RASPI_OS=false
-EXISTING_INSTALL_ACTION=backup
+EXISTING_INSTALL_ACTION=keep
 EOF
 ```
 
@@ -231,7 +233,7 @@ RFID_READER_PARAMS="device_path=usb:072f:2200"
 ENABLE_SAMBA=false
 ENABLE_WEBAPP=true
 ENABLE_KIOSK_MODE=false
-EXISTING_INSTALL_ACTION=backup
+EXISTING_INSTALL_ACTION=keep
 EOF
 
 cd; bash <(wget -qO- https://raw.githubusercontent.com/julffers/RPi-Jukebox-RFID/future3/main/installation/install-jukebox.sh) --config "$HOME/install_config.env"
@@ -323,7 +325,7 @@ Every option below is a plain shell variable. Values set via the config file or 
 | `DISABLE_ONBOARD_AUDIO` | `false` | Disable the Pi's on-chip audio (recommended with external sound cards) |
 | `HIFIBERRY_BOARD` | – | HiFiBerry HAT to enable, e.g. `hifiberry-dac`, `hifiberry-dacplus` |
 | `SKIP_SYSTEM_CHECK` | `false` | Skip the check of operating system, architecture, user and disk space (unsupported) |
-| `EXISTING_INSTALL_ACTION` | `backup` | Handling of an existing installation: `backup` or `remove` |
+| `EXISTING_INSTALL_ACTION` | `keep` | Handling of an existing installation: `keep` (update, keeps the `shared` folder), `backup` or `remove` |
 
 The installer prints the log file path to the console (e.g. `INSTALLATION_LOGFILE=/home/pi/INSTALL-1234567890.log`) so a calling process can follow the installation live — see [Logs](#logs) below.
 

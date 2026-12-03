@@ -77,7 +77,9 @@ source <(
     sed -n \
         -e '/^_load_install_config()/,/^}/p' \
         -e '/^_validate_noninteractive_config()/,/^}/p' \
+        -e '/^_query_existing_install_action()/,/^}/p' \
         -e '/^_check_existing_installation()/,/^}/p' \
+        -e '/^_restore_kept_data()/,/^}/p' \
         -e '/^_check_system()/,/^}/p' \
         -e '/^MIN_DEBIAN_VERSION=/p' \
         -e '/^MIN_FREE_SPACE_MB=/p' \
@@ -87,6 +89,7 @@ declare -F _load_install_config >/dev/null || fail "could not extract _load_inst
 declare -F _validate_noninteractive_config >/dev/null || fail "could not extract _validate_noninteractive_config"
 declare -F _check_existing_installation >/dev/null || fail "could not extract _check_existing_installation"
 declare -F _check_system >/dev/null || fail "could not extract _check_system"
+declare -F _restore_kept_data >/dev/null || fail "could not extract _restore_kept_data"
 
 TEST_ROOT=$(mktemp -d)
 trap 'rm -rf "${TEST_ROOT}"' EXIT
@@ -125,29 +128,78 @@ INSTALL_CONFIG_FILE=""
 # Existing installation handling in non-interactive mode
 INSTALLATION_PATH="${TEST_ROOT}/existing"
 NON_INTERACTIVE=true
+systemctl() { :; }
+backups() { find "${TEST_ROOT}" -maxdepth 1 -name 'existing.bak-*' | sort; }
 
 mkdir -p "${INSTALLATION_PATH}"
 EXISTING_INSTALL_ACTION=remove
 _check_existing_installation
 [[ ! -e "${INSTALLATION_PATH}" ]] || fail "EXISTING_INSTALL_ACTION=remove did not delete the installation"
+[[ -z "$(backups)" ]] || fail "EXISTING_INSTALL_ACTION=remove created a backup"
 
 mkdir -p "${INSTALLATION_PATH}"
 EXISTING_INSTALL_ACTION=backup
+KEEP_DATA_FROM=""
 _check_existing_installation
 [[ ! -e "${INSTALLATION_PATH}" ]] || fail "EXISTING_INSTALL_ACTION=backup did not move the installation"
-[[ "$(find "${TEST_ROOT}" -maxdepth 1 -name 'existing.bak-*' | wc -l)" -eq 1 ]] \
-    || fail "EXISTING_INSTALL_ACTION=backup did not create a backup directory"
+[[ "$(backups | wc -l)" -eq 1 ]] || fail "EXISTING_INSTALL_ACTION=backup did not create a backup directory"
+[[ -z "${KEEP_DATA_FROM}" ]] || fail "EXISTING_INSTALL_ACTION=backup must not keep the data"
+rm -rf "${TEST_ROOT}"/existing.bak-*
 
 mkdir -p "${INSTALLATION_PATH}"
 EXISTING_INSTALL_ACTION=bogus
 if ( _check_existing_installation ) >/dev/null 2>&1; then
     fail "an unknown EXISTING_INSTALL_ACTION was accepted"
 fi
+[[ -d "${INSTALLATION_PATH}" ]] || fail "an unknown EXISTING_INSTALL_ACTION changed the installation"
 
-# The interactive flow keeps the hard abort
-if ( NON_INTERACTIVE=false; _check_existing_installation ) >/dev/null 2>&1; then
-    fail "an interactive rerun over an existing installation was accepted"
+# keep (the default) moves the installation aside and restores the user data
+unset EXISTING_INSTALL_ACTION
+mkdir -p "${INSTALLATION_PATH}/shared/settings" "${INSTALLATION_PATH}/shared/audiofolders/Album" "${INSTALLATION_PATH}/.venv/bin"
+echo "card" > "${INSTALLATION_PATH}/shared/settings/cards.yaml"
+echo "song" > "${INSTALLATION_PATH}/shared/audiofolders/Album/song.mp3"
+echo "python" > "${INSTALLATION_PATH}/.venv/bin/python"
+KEEP_DATA_FROM=""
+_check_existing_installation
+[[ ! -e "${INSTALLATION_PATH}" ]] || fail "keep did not move the installation"
+[[ "${KEEP_DATA_FROM}" == "$(backups)" ]] || fail "keep did not remember the previous installation"
+# The new download brings an empty shared folder
+mkdir -p "${INSTALLATION_PATH}/shared/settings" "${INSTALLATION_PATH}/src"
+touch "${INSTALLATION_PATH}/shared/settings/.gitkeep"
+_restore_kept_data
+[[ "$(cat "${INSTALLATION_PATH}/shared/settings/cards.yaml")" == "card" ]] || fail "keep lost the settings"
+[[ "$(cat "${INSTALLATION_PATH}/shared/audiofolders/Album/song.mp3")" == "song" ]] || fail "keep lost the audio files"
+[[ "$(cat "${INSTALLATION_PATH}/.venv/bin/python")" == "python" ]] || fail "keep did not reuse the venv"
+[[ -d "${INSTALLATION_PATH}/src" ]] || fail "keep removed the new software"
+[[ ! -e "${KEEP_DATA_FROM}/shared" ]] || fail "keep left the shared folder in the backup"
+rm -rf "${INSTALLATION_PATH}" "${TEST_ROOT}"/existing.bak-*
+
+# Without a kept installation, the restore does nothing
+mkdir -p "${INSTALLATION_PATH}/shared/settings"
+KEEP_DATA_FROM=""
+_restore_kept_data
+[[ -d "${INSTALLATION_PATH}/shared/settings" ]] || fail "restore without keep changed the installation"
+
+# The interactive flow asks what to do
+NON_INTERACTIVE=false
+EXISTING_INSTALL_ACTION=""
+if ( _check_existing_installation <<< "3" ) >/dev/null 2>&1; then
+    fail "aborting at the existing installation prompt did not stop the installer"
 fi
+[[ -d "${INSTALLATION_PATH}" ]] || fail "aborting changed the installation"
+_check_existing_installation <<< "2"
+[[ "${EXISTING_INSTALL_ACTION}" == "backup" ]] || fail "choice 2 did not select backup"
+[[ ! -e "${INSTALLATION_PATH}" ]] || fail "choice 2 did not move the installation"
+mkdir -p "${INSTALLATION_PATH}"
+KEEP_DATA_FROM=""
+_check_existing_installation <<< ""
+[[ "${EXISTING_INSTALL_ACTION}" == "keep" ]] || fail "the default choice is not keep"
+[[ -n "${KEEP_DATA_FROM}" ]] || fail "the default choice did not keep the data"
+rm -rf "${INSTALLATION_PATH}" "${TEST_ROOT}"/existing.bak-*
+NON_INTERACTIVE=true
+KEEP_DATA_FROM=""
+unset EXISTING_INSTALL_ACTION
+unset -f systemctl backups
 
 # --- _check_system() rejects unsupported systems before any change ---
 OS_RELEASE_FILE="${TEST_ROOT}/os-release"
@@ -368,6 +420,7 @@ setup_rfid_reader() { :; }
 optimize_boot_time() { :; }
 setup_autohotspot() { :; }
 setup_postinstall() { :; }
+save_install_options() { CALLED+=("save_options"); }
 cleanup() { :; }
 run_and_print_lc() { :; }
 
@@ -382,6 +435,7 @@ install
 [[ "${ENABLE_KIOSK_MODE}" == "false" ]] || fail "kiosk mode was not disabled without the WebApp"
 [[ "${ENABLE_STATIC_IP}" == "false" ]]  || fail "static IP was not disabled with autohotspot"
 [[ " ${CALLED[*]} " != *" customize_options "* ]] || fail "customize_options was called in non-interactive mode"
+[[ " ${CALLED[*]} " == *" save_options "* ]] || fail "the installation options were not saved"
 
 # The WebApp bundle normalization is re-applied when the WebApp is enabled
 CALLED=()
@@ -416,5 +470,48 @@ install
 [[ "${SETUP_SPOTIFY}" == "false" ]] || fail "Spotify was not disabled on ARMv6"
 unset -f get_architecture exit_on_error
 SETUP_SPOTIFY=false
+
+# --- save_install_options() writes options that can be sourced again ---
+source "${REPOSITORY_ROOT}/installation/routines/install.sh"
+SETTINGS_PATH="${TEST_ROOT}/settings"
+mkdir -p "${SETTINGS_PATH}"
+GIT_USER="julffers"
+GIT_BRANCH="future3/main"
+AUTOHOTSPOT_PASSWORD='Pass word$1"x'
+SPOTIFY_DEVICE_NAME="Annas Box"
+RFID_READER_PARAMS="device_name=IC Reader;key_check=true"
+ENABLE_RFID_READER=true
+unset HIFIBERRY_BOARD
+save_install_options
+options_file="${SETTINGS_PATH}/install_options.env"
+[[ "$(stat -c %a "${options_file}")" == "600" ]] || fail "the options file is readable by others"
+(
+    unset GIT_USER AUTOHOTSPOT_PASSWORD SPOTIFY_DEVICE_NAME RFID_READER_PARAMS ENABLE_RFID_READER HIFIBERRY_BOARD
+    # shellcheck disable=SC1090
+    source "${options_file}"
+    [[ "${GIT_USER}" == "julffers" ]] || fail "GIT_USER was not saved"
+    [[ "${AUTOHOTSPOT_PASSWORD}" == 'Pass word$1"x' ]] || fail "special characters were not saved"
+    [[ "${SPOTIFY_DEVICE_NAME}" == "Annas Box" ]] || fail "SPOTIFY_DEVICE_NAME was not saved"
+    [[ "${RFID_READER_PARAMS}" == "device_name=IC Reader;key_check=true" ]] || fail "RFID_READER_PARAMS was not saved"
+    [[ "${ENABLE_RFID_READER}" == "true" ]] || fail "ENABLE_RFID_READER was not saved"
+    [[ -z "${HIFIBERRY_BOARD}" ]] || fail "an unset option was not saved as empty"
+) || exit 1
+grep -q "EXISTING_INSTALL_ACTION\|UPDATE_RASPI_OS" "${options_file}" && fail "one-off options must not be saved"
+
+# --- _option_rfid_reader() keeps an existing reader configuration ---
+source "${REPOSITORY_ROOT}/installation/routines/customize_options.sh"
+NON_INTERACTIVE=false
+touch "${SETTINGS_PATH}/rfid.yaml"
+ENABLE_RFID_READER=true
+_option_rfid_reader <<< ""
+[[ "${ENABLE_RFID_READER}" == "false" ]] || fail "an existing reader configuration was not kept by default"
+ENABLE_RFID_READER=true
+_option_rfid_reader <<< "y"
+[[ "${ENABLE_RFID_READER}" == "true" ]] || fail "the reader could not be configured again"
+rm -f "${SETTINGS_PATH}/rfid.yaml"
+ENABLE_RFID_READER=true
+_option_rfid_reader <<< ""
+[[ "${ENABLE_RFID_READER}" == "true" ]] || fail "a new reader is not set up by default"
+NON_INTERACTIVE=true
 
 echo "Non-interactive config tests passed"

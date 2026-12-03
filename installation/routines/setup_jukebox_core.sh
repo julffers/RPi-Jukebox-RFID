@@ -44,8 +44,27 @@ _jukebox_core_check_zmq() {
 
 _jukebox_core_install_settings() {
   print_lc "  Register Jukebox settings"
-  cp -f "${INSTALLATION_PATH}/resources/default-settings/jukebox.default.yaml" "${SETTINGS_PATH}/jukebox.yaml"
-  cp -f "${INSTALLATION_PATH}/resources/default-settings/logger.default.yaml" "${SETTINGS_PATH}/logger.yaml"
+  local name
+  for name in jukebox logger; do
+    if [[ -f "${SETTINGS_PATH}/${name}.yaml" ]]; then
+      # Kept from the previous installation: never overwrite user settings
+      log "  Keeping existing ${name}.yaml"
+    else
+      cp -f "${INSTALLATION_PATH}/resources/default-settings/${name}.default.yaml" "${SETTINGS_PATH}/${name}.yaml"
+    fi
+  done
+  _jukebox_core_migrate_settings
+}
+
+# Bring kept settings of an older release up to date (rename and remove
+# changed keys, add new ones). The Jukebox does the same on start; here
+# errors show up during the installation.
+_jukebox_core_migrate_settings() {
+  log "  Migrate Jukebox settings"
+  (cd "${INSTALLATION_PATH}/src/jukebox" && \
+    run_and_print_lc "${VIRTUAL_ENV}/bin/python" ./run_migrate_config.py \
+      -c "${SETTINGS_PATH}/jukebox.yaml" -l "${SETTINGS_PATH}/logger.yaml") \
+    || exit_on_error "ERROR: Migration of the Jukebox settings failed!"
 }
 
 _jukebox_core_register_as_service() {
@@ -77,6 +96,8 @@ _jukebox_core_check() {
 
     verify_files_chown "${CURRENT_USER}" "${CURRENT_USER_GROUP}" "${SETTINGS_PATH}/jukebox.yaml"
     verify_files_chown "${CURRENT_USER}" "${CURRENT_USER_GROUP}" "${SETTINGS_PATH}/logger.yaml"
+
+    verify_file_contains_string "config_version:" "${SETTINGS_PATH}/jukebox.yaml"
 
     verify_files_chown root root "${SYSTEMD_USR_PATH}/jukebox-daemon.service"
 

@@ -291,6 +291,25 @@ _option_rfid_reader() {
     return 0
   fi
   clear_c
+  if [[ -f "${SETTINGS_PATH}/rfid.yaml" ]]; then
+    # Kept from the previous installation (update)
+    print_c "---------------------- RFID READER ----------------------
+
+A rfid reader is already configured (shared/settings/rfid.yaml).
+Choose yes only if you want to replace this configuration.
+
+Do you want to setup the rfid reader again? [y/N]"
+    read -r response
+    case "$response" in
+      [yY][eE][sS]|[yY])
+        ;;
+      *)
+        ENABLE_RFID_READER=false
+        ;;
+    esac
+    log "ENABLE_RFID_READER=${ENABLE_RFID_READER} (existing configuration)"
+    return
+  fi
   print_c "---------------------- RFID READER ----------------------
 
 Phoniebox can be controlled with rfid cards/tags, if you

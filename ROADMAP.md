@@ -190,12 +190,30 @@ Leistung
 
 ## Phase 5: Installation und Update
 
-- [ ] Installer prüft Betriebssystem und Architektur vor dem Start
-- [ ] Installer ist wiederholbar und überschreibt keine Benutzerkonfiguration
-- [ ] Nicht-interaktive Installation (Upstream [#2704](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2704))
-- [ ] Kiosk-Modus unter Trixie (Upstream [#2709](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2709))
-- [ ] Update zwischen v3-Versionen mit Konfigurationsmigration
-- [ ] Anleitung zum Umstieg von Version 2 (auf Basis des Import-Werkzeugs aus Phase 2b)
+- [x] Installer prüft Betriebssystem und Architektur vor dem Start
+  - Debian/Raspberry Pi OS 13 (Trixie) oder neuer, ARM (amd64 nur in der CI), nicht als root,
+    mindestens 1 GB frei; bricht ab, bevor etwas verändert wird (`SKIP_SYSTEM_CHECK=true` für Entwickler)
+- [x] Installer ist wiederholbar und überschreibt keine Benutzerkonfiguration
+  - Findet der Installer eine Installation, fragt er: Aktualisieren (Standard), Neuinstallation mit
+    Sicherung oder Abbruch; nicht-interaktiv über `EXISTING_INSTALL_ACTION=keep|backup|remove`
+  - „Aktualisieren“ installiert die Software neu und übernimmt `shared/` (Einstellungen, Karten,
+    Audiodateien, Playlists) und die Python-Umgebung; `jukebox.yaml`/`logger.yaml` werden nie überschrieben
+  - Ein schon eingerichteter RFID-Leser wird nur auf Nachfrage neu eingerichtet
+- [x] Nicht-interaktive Installation (Upstream [#2704](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2704))
+  - Übernommen und angepasst: ohne IPv6-Option, mit Spotify-Optionen (`SETUP_SPOTIFY`, `SPOTIFY_CLIENT_ID`, …)
+  - CI: interaktive Installation, danach nicht-interaktiv darüber (keep) und Update, mit Prüfung der Daten
+- [x] Kiosk-Modus unter Trixie (Upstream [#2709](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2709))
+  - Übernommen; Paket und Befehl `chromium`, wiederholbare Einrichtung; in der CI mitinstalliert
+- [x] Update zwischen v3-Versionen mit Konfigurationsmigration
+  - `installation/update-jukebox.sh`: führt den Installer der neuen Version mit den gespeicherten
+    Optionen (`shared/settings/install_options.env`) ohne Fragen aus, behält `shared/` und den Leser
+  - Migration (`jukebox/config_migration.py`) beim Start der Jukebox und im Installer: schrittweise
+    über `config_version`, ändert nur, was ein Schritt vorsieht; Sicherung der alten Datei daneben
+  - 3.6 → 3.7: `playermpd` → `player.plugin`, `websocket_port` → `api.port`, Fade-out-Timer,
+    neue Schlüssel, `jb.pulse.event` → `jb.audio.event`; Test: die migrierten 3.6-Vorgaben
+    ergeben genau die 3.7-Vorgaben
+- [x] Anleitung zum Umstieg von Version 2 (auf Basis des Import-Werkzeugs aus Phase 2b)
+  - [Update](documentation/builders/update.md): Update, Rückgängig machen, Umstieg von Version 2 Schritt für Schritt
 
 ## Phase 6: Release
 

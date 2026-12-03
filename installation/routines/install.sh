@@ -41,5 +41,34 @@ install() {
   optimize_boot_time
   setup_autohotspot
   setup_postinstall
+  save_install_options
   cleanup
+}
+
+# Options of this installation. update-jukebox.sh runs the installer again
+# with them. All values are quoted for bash, the file is only readable by
+# the user (it may hold the autohotspot password).
+INSTALL_OPTIONS_FILE_NAME="install_options.env"
+INSTALL_OPTIONS=(
+  GIT_USER GIT_BRANCH GIT_USE_SSH
+  ENABLE_STATIC_IP
+  ENABLE_AUTOHOTSPOT AUTOHOTSPOT_PROFILE AUTOHOTSPOT_SSID AUTOHOTSPOT_PASSWORD AUTOHOTSPOT_IP AUTOHOTSPOT_COUNTRYCODE
+  DISABLE_BLUETOOTH DISABLE_BOOT_SCREEN DISABLE_BOOT_LOGS_PRINT DISABLE_ONBOARD_AUDIO HIFIBERRY_BOARD
+  SETUP_MPD ENABLE_MPD_OVERWRITE_INSTALL
+  SETUP_SPOTIFY LIBRESPOT_ALLOW_SOURCE_BUILD SPOTIFY_CLIENT_ID SPOTIFY_REDIRECT_URI SPOTIFY_DEVICE_NAME
+  ENABLE_RFID_READER RFID_READER_MODULE RFID_READER_PARAMS RFID_READER_DEPS
+  ENABLE_SAMBA ENABLE_WEBAPP ENABLE_WEBAPP_PROD_DOWNLOAD ENABLE_KIOSK_MODE
+)
+
+save_install_options() {
+  local file="${SETTINGS_PATH}/${INSTALL_OPTIONS_FILE_NAME}"
+  local name
+  {
+    echo "# Options of the installation on $(date '+%Y-%m-%d %H:%M'). Used by installation/update-jukebox.sh"
+    for name in "${INSTALL_OPTIONS[@]}"; do
+      printf '%s=%q\n' "${name}" "${!name-}"
+    done
+  } > "${file}" || exit_on_error "ERROR: Cannot save the installation options to ${file}"
+  chmod 600 "${file}"
+  log "Saved the installation options to ${file}"
 }
