@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 import request from '../../utils/request';
 import CardsForm from './form';
+import { pickCardOptions } from './controls/card-options';
 import {
   buildActionData,
   findActionByCommand,
@@ -13,6 +14,7 @@ const CardsEdit = () => {
   const { t } = useTranslation();
   const { cardId } = useParams();
   const [actionData, setActionData] = useState({});
+  const [cardOptions, setCardOptions] = useState({});
 
   useEffect(() => {
     const loadCardList = async () => {
@@ -35,6 +37,7 @@ const CardsEdit = () => {
               ? buildActionData(action, command, args)
               : { unsupported: func || command || '?' }
           );
+          setCardOptions(pickCardOptions(result[cardId]));
         }
 
         if (error) {
@@ -52,6 +55,8 @@ const CardsEdit = () => {
       cardId={cardId}
       actionData={actionData}
       setActionData={setActionData}
+      cardOptions={cardOptions}
+      setCardOptions={setCardOptions}
     />
   );
 };

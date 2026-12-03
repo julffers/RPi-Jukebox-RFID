@@ -43,7 +43,8 @@ not always work.
 ## Additional options
 
 In addition to the RPC commands, these options may be specified for
-every card
+every card. The Web App sets them with the switches "Repeat immediately" and
+"Do nothing on removal" when registering or editing a card.
 
 ### ignore_card_removal_action: true \| false (default: false)
 

@@ -1,7 +1,9 @@
 import { useTranslation } from 'react-i18next';
 
 import {
+  Alert,
   Avatar,
+  Button,
   Card,
   CardContent,
   CardHeader,
@@ -12,7 +14,9 @@ import BookmarkIcon from '@mui/icons-material/Bookmark';
 
 import Header from '../Header';
 import ActionsControls from './controls/actions-controls';
+import CardOptions from './controls/card-options';
 import ControlsSelector from './controls/controls-selector';
+import ManualCardId from './controls/manual-card-id';
 
 const InfoNoCardSwiped = () => {
   const { t } = useTranslation();
@@ -39,6 +43,10 @@ const CardsForm = ({
   cardId,
   actionData,
   setActionData,
+  cardOptions,
+  setCardOptions,
+  existingCard,
+  onCardIdChange,
 }) => {
   const { t } = useTranslation();
 
@@ -59,10 +67,21 @@ const CardsForm = ({
                   ? cardId
                   : t('cards.form.no-card-id')
               }
+              action={
+                cardId && onCardIdChange &&
+                  <Button size="small" onClick={() => onCardIdChange(undefined)}>
+                    {t('cards.form.other-card')}
+                  </Button>
+              }
             />
             <CardContent>
               {cardId &&
                 <>
+                  {existingCard &&
+                    <Alert severity="info" sx={{ marginBottom: '20px' }}>
+                      {t('cards.form.already-registered', { func: existingCard.func })}
+                    </Alert>
+                  }
                   {actionData.unsupported &&
                     <InfoUnsupportedAction func={actionData.unsupported} />
                   }
@@ -73,13 +92,23 @@ const CardsForm = ({
                       cardId={cardId}
                     />
                   </Grid>
+                  <CardOptions
+                    cardOptions={cardOptions}
+                    setCardOptions={setCardOptions}
+                  />
                   <ActionsControls
                     actionData={actionData}
                     cardId={cardId}
+                    cardOptions={cardOptions}
                   />
                 </>
               }
-              {!cardId && <InfoNoCardSwiped />}
+              {!cardId &&
+                <>
+                  <InfoNoCardSwiped />
+                  {onCardIdChange && <ManualCardId onSubmit={onCardIdChange} />}
+                </>
+              }
             </CardContent>
           </Card>
         </Grid>

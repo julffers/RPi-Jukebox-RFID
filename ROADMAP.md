@@ -161,7 +161,11 @@ Leistung
 - [ ] Einstellungsseite für die wichtigsten Optionen aus `jukebox.yaml`
 - [ ] Systeminfo und Log-Anzeige, Debug-Logging ein/aus
 - [ ] WLAN-Konfiguration
-- [ ] Karten-Dialog: manuelle Karten-ID, Optionen pro Karte
+- [x] Karten-Dialog: manuelle Karten-ID, Optionen pro Karte
+  - Karten-ID von Hand eingeben, wenn keine Karte gescannt wurde (z. B. IDs der alten Phoniebox),
+    „Andere Karte“ wechselt die ID; bereits registrierte Karten werden angezeigt
+  - Schalter „Sofort wiederholen“ (`ignore_same_id_delay`) und „Beim Entfernen nichts tun“
+    (`ignore_card_removal_action`), beim Bearbeiten aus der Kartendatenbank geladen
 - [ ] Optionaler Zugriffsschutz für Web App und API
 
 ## Phase 5: Installation und Update

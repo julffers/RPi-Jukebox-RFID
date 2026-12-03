@@ -121,7 +121,24 @@
     },
     "form": {
       "no-card-swiped": "Please swipe a card to receive an ID which will be used to register a new action.",
-      "no-card-id": "No card ID"
+      "no-card-id": "No card ID",
+      "manual-card-id": "Card ID",
+      "manual-card-id-help": "Or enter the ID of a card by hand, e.g. from your old Phoniebox.",
+      "manual-card-id-invalid": "Only letters, digits and . _ : - are allowed, up to 64 characters.",
+      "manual-card-id-apply": "Apply",
+      "other-card": "Other card",
+      "already-registered": "This card is already registered ({{func}}). Saving replaces its action."
+    },
+    "options": {
+      "title": "Options for this card",
+      "ignore_same_id_delay": {
+        "label": "Repeat immediately",
+        "help": "The card acts on every read, without the delay between two reads of the same card. For cards like “volume up” that you place several times in a row."
+      },
+      "ignore_card_removal_action": {
+        "label": "Do nothing on removal",
+        "help": "Only if the reader is set to “place cards instead of swiping”: removing this card triggers no action."
+      }
     },
     "list": {
       "no-cards-registered": "No cards registered!"

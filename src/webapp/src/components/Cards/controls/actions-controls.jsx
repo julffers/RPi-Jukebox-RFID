@@ -17,6 +17,7 @@ import {
 const ActionsControls = ({
   actionData,
   cardId,
+  cardOptions = {},
 }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -33,6 +34,7 @@ const ActionsControls = ({
       cmd_alias,
       overwrite: true,
       ...(args.length && { args }),
+      ...cardOptions,
     };
 
     const { error } = await request('registerCard', kwargs);

@@ -805,3 +805,53 @@ test('second swipe action can be changed in the settings', async ({ page }) => {
     .toEqual({ action: 'nothing' });
 });
 
+
+test('a card can be registered by typing its ID, with per-card options', async ({ page }) => {
+  const consoleErrors = collectConsoleErrors(page);
+  const { rpcCalls } = await mockBackend(page);
+  await page.goto('/#/cards/register');
+
+  await page.getByLabel('Card ID').fill('0001234567');
+  await page.getByRole('button', { name: 'Apply' }).click();
+
+  await expect(page.getByText('This card is already registered (play)')).toBeVisible();
+  await page.getByRole('combobox', { name: 'Actions' }).selectOption('host');
+  await page.locator('select[name="commands"]').selectOption('reboot');
+  await page.getByRole('switch', { name: 'Repeat immediately' }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
+
+  await expect(page).toHaveURL(/#\/cards\/?$/);
+  await expect.poll(() => rpcCalls.find(call => call.plugin === 'register_card')?.kwargs)
+    .toEqual({
+      card_id: '0001234567',
+      cmd_alias: 'reboot',
+      overwrite: true,
+      ignore_same_id_delay: true,
+    });
+  expect(consoleErrors).toEqual([]);
+});
+
+test('editing a card shows its stored options', async ({ page }) => {
+  await mockBackend(page);
+  await page.route('**/api/v1/rpc', async (route, request) => {
+    if (request.postDataJSON().plugin !== 'list_cards') return route.fallback();
+    await route.fulfill({
+      body: JSON.stringify({
+        id: request.postDataJSON().id,
+        result: {
+          '0001234567': {
+            action: { args: [] },
+            from_alias: 'reboot',
+            func: 'reboot',
+            ignore_card_removal_action: true,
+          },
+        },
+      }),
+      contentType: 'application/json',
+    });
+  });
+  await page.goto('/#/cards/0001234567/edit');
+
+  await expect(page.getByRole('switch', { name: 'Do nothing on removal' })).toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Repeat immediately' })).not.toBeChecked();
+});

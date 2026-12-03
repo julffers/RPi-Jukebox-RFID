@@ -72,3 +72,36 @@ test('save is disabled until an action command is chosen', async () => {
   expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   expect(request).not.toHaveBeenCalledWith('registerCard', expect.anything());
 });
+
+test('saving a card sends its per-card options', async () => {
+  request.mockClear();
+  const user = userEvent.setup();
+  render(
+    <MemoryRouter initialEntries={['/cards/register']}>
+      <Routes>
+        <Route
+          path="/cards/*"
+          element={
+            <ActionsControls
+              actionData={{ action: 'audio', command: { name: 'change_volume', args: { step: 5 } } }}
+              cardId="0001234567"
+              cardOptions={{ ignore_same_id_delay: true }}
+            />
+          }
+        />
+      </Routes>
+    </MemoryRouter>,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+
+  await waitFor(() => {
+    expect(request).toHaveBeenCalledWith('registerCard', {
+      card_id: '0001234567',
+      cmd_alias: 'change_volume',
+      overwrite: true,
+      args: [5],
+      ignore_same_id_delay: true,
+    });
+  });
+});

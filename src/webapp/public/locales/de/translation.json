@@ -121,7 +121,24 @@
     },
     "form": {
       "no-card-swiped": "Bitte scanne eine Karte um einen ID zu erhalten. Diese wird dann zur Registrierung einer neuen Aktion verwendet.",
-      "no-card-id": "Keine Karten-ID vorhanden"
+      "no-card-id": "Keine Karten-ID vorhanden",
+      "manual-card-id": "Karten-ID",
+      "manual-card-id-help": "Oder gib die ID einer Karte von Hand ein, z. B. aus der alten Phoniebox.",
+      "manual-card-id-invalid": "Nur Buchstaben, Ziffern und . _ : - erlaubt, höchstens 64 Zeichen.",
+      "manual-card-id-apply": "Übernehmen",
+      "other-card": "Andere Karte",
+      "already-registered": "Diese Karte ist schon registriert ({{func}}). Speichern ersetzt ihre Aktion."
+    },
+    "options": {
+      "title": "Optionen für diese Karte",
+      "ignore_same_id_delay": {
+        "label": "Sofort wiederholen",
+        "help": "Die Karte wirkt bei jedem Lesen, ohne Wartezeit zwischen zwei Lesungen derselben Karte. Für Karten wie „Lauter“, die man mehrmals hintereinander auflegt."
+      },
+      "ignore_card_removal_action": {
+        "label": "Beim Entfernen nichts tun",
+        "help": "Nur wenn der Leser auf „Karte auflegen statt wischen“ eingestellt ist: Das Entfernen dieser Karte löst keine Aktion aus."
+      }
     },
     "list": {
       "no-cards-registered": "Es wurden noch keine Karten registriert!"
