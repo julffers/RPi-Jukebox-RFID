@@ -9,6 +9,7 @@ import atexit
 from typing import (Optional)
 
 from misc import flatten
+import misc.loggingext
 import jukebox.plugs as plugin
 import jukebox.utils
 import jukebox.publishing as publishing
@@ -49,6 +50,8 @@ class JukeBox:
         self.rpc_server = None
         self.api_server = None
         jukebox.cfghandler.load_yaml(cfg, configuration_file)
+        # Debug messages in app.log only on request: they mean many writes to the SD card
+        misc.loggingext.set_debug_logging(cfg.getn('logging', 'debug', default=False) is True)
 
         self.write_artifacts = write_artifacts
 

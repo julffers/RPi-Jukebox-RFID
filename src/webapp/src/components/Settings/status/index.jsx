@@ -1,7 +1,11 @@
 import { useTranslation } from 'react-i18next';
 
+import { Link } from 'react-router-dom';
+
 import {
+  Button,
   Card,
+  CardActions,
   CardContent,
   CardHeader,
   Divider,
@@ -35,6 +39,11 @@ const SettingsStatus = () => {
           </Grid>
         </Grid>
       </CardContent>
+      <CardActions sx={{ justifyContent: 'flex-end' }}>
+        <Button component={Link} nativeButton={false} to="/settings/system" size="small">
+          {t('settings.status.system-link')}
+        </Button>
+      </CardActions>
     </Card>
   );
 }

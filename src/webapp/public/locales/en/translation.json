@@ -466,7 +466,8 @@
       },
       "version": {
         "label": "Jukebox Core Version"
-      }
+      },
+      "system-link": "System info and log"
     },
     "audio": {
       "title": "Audio",
@@ -533,6 +534,44 @@
           "label": "Turn off WiFi power saving",
           "help": "Keeps the Jukebox reachable over WiFi."
         }
+      }
+    },
+    "system": {
+      "title": "System",
+      "info": {
+        "title": "System info",
+        "error": "The system info could not be loaded.",
+        "plugins-failed": "These parts of the Jukebox did not start properly: {{plugins}}. The error log has details.",
+        "model": "Device",
+        "os": "Operating system",
+        "kernel": "Kernel",
+        "hostname": "Hostname",
+        "version": "Jukebox version",
+        "git": "Git state",
+        "python": "Python",
+        "uptime": "Up for",
+        "jukebox-start": "Jukebox started",
+        "memory": "Memory",
+        "memory-value": "{{available}} free of {{total}}",
+        "load": "Load (1 / 5 / 15 min)",
+        "power": "Power supply"
+      },
+      "log": {
+        "title": "Log",
+        "debug": "Record debug messages",
+        "debug-help": "Helps to find errors, but writes a lot to the SD card. Switch it off again afterwards.",
+        "app": "All messages",
+        "errors": "Errors",
+        "refresh": "Refresh",
+        "copy": "Copy",
+        "copied": "Copied",
+        "filter": "Filter",
+        "error": "The log could not be loaded.",
+        "no-file": "This log is not written (see logger.yaml).",
+        "last-lines": "The last {{count}} lines of {{file}}",
+        "all-lines": "{{count}} lines of {{file}}",
+        "empty": "No entries.",
+        "content": "Log content"
       }
     }
   },

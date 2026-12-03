@@ -164,7 +164,12 @@ Leistung
   - Feste Liste im Backend (`jukebox/box_settings.py`), jeder Wert wird geprüft und sofort
     gespeichert; Optionen, die erst nach einem Neustart wirken, bieten „Jetzt neu starten“ an
   - Neu: `jingle.play_startup_sound` / `play_shutdown_sound` schalten die Töne ab, ohne den Pfad zu verlieren
-- [ ] Systeminfo und Log-Anzeige, Debug-Logging ein/aus
+- [x] Systeminfo und Log-Anzeige, Debug-Logging ein/aus
+  - Seite Einstellungen → „Systeminfo und Protokoll“: Gerät, Betriebssystem, Versionen, Laufzeit,
+    Speicher, Last, Stromversorgung (Unterspannung), nicht gestartete Plugins
+  - Die letzten 300 Zeilen von `app.log` oder `errors.log`, mit Filter und Kopieren für Fehlerberichte
+  - Debug-Meldungen in `app.log` nur auf Wunsch (`logging.debug` in `jukebox.yaml`, Standard aus),
+    spart Schreibzugriffe auf die SD-Karte
 - [ ] WLAN-Konfiguration
 - [x] Karten-Dialog: manuelle Karten-ID, Optionen pro Karte
   - Karten-ID von Hand eingeben, wenn keine Karte gescannt wurde (z. B. IDs der alten Phoniebox),

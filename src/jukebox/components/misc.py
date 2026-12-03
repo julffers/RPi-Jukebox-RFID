@@ -10,6 +10,8 @@ import jukebox.utils
 from jukebox.daemon import get_jukebox_daemon
 import jukebox.cfghandler
 import jukebox.box_settings as box_settings
+import jukebox.system_info as system_info
+import misc.loggingext
 
 logger = logging.getLogger('jb.misc')
 cfg = jukebox.cfghandler.get_handler('jukebox')
@@ -81,6 +83,68 @@ def get_log_debug():
 def get_log_error():
     """Get the log file (from the error_file_handler)"""
     return get_log('error_file_handler')
+
+
+#: Log files the Web App can show, by the name of their handler in logger.yaml
+LOG_HANDLERS = {'app': 'debug_file_handler', 'errors': 'error_file_handler'}
+
+
+@plugin.register
+def get_log_tail(log: str = 'app', lines: int = 300):
+    """The last lines of a log file: *log* is 'app' (app.log) or 'errors' (errors.log)
+
+    Returns ``{'log', 'file', 'lines', 'truncated'}``. *file* is None if logger.yaml
+    writes no such log file."""
+    if log not in LOG_HANDLERS:
+        raise KeyError(f"Unknown log '{log}', must be one of {', '.join(LOG_HANDLERS)}")
+    lines = min(max(int(lines), 1), 2000)
+    handlers = misc.loggingext.file_handlers(LOG_HANDLERS[log])
+    if not handlers:
+        return {'log': log, 'file': None, 'lines': [], 'truncated': False}
+    filename = handlers[0].baseFilename
+    handlers[0].flush()
+    try:
+        tail = system_info.tail_lines(filename, lines)
+    except FileNotFoundError:
+        tail = {'lines': [], 'truncated': False}
+    return {'log': log, 'file': os.path.basename(filename), **tail}
+
+
+@plugin.register
+def get_debug_logging():
+    """True if debug messages are written to app.log"""
+    return misc.loggingext.is_debug_logging()
+
+
+@plugin.register
+def set_debug_logging(enabled: bool):
+    """Write debug messages to app.log or not, stored as logging.debug in jukebox.yaml
+
+    Debug messages help to find errors, but mean many writes to the SD card."""
+    if not isinstance(enabled, bool):
+        raise ValueError('enabled must be true or false')
+    with cfg:
+        cfg.setn('logging', 'debug', value=enabled)
+        cfg.save(only_if_changed=True)
+    if not misc.loggingext.set_debug_logging(enabled):
+        logger.warning("No debug_file_handler in logger.yaml: app.log is not written")
+    logger.info(f"Debug logging {'enabled' if enabled else 'disabled'}")
+    return misc.loggingext.is_debug_logging()
+
+
+@plugin.register
+def get_system_info():
+    """Information about the Jukebox and its host system"""
+    info = system_info.collect()
+    daemon = get_jukebox_daemon()
+    info.update({
+        'version': jukebox.version(),
+        'git': daemon.git_state,
+        'jukebox_start': daemon.start_time,
+        'plugins_failed': plugin.get_all_failed_packages(),
+        'debug_logging': misc.loggingext.is_debug_logging(),
+    })
+    return info
 
 
 @plugin.register

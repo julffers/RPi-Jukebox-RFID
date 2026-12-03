@@ -466,7 +466,8 @@
       },
       "version": {
         "label": "Jukebox Core Version"
-      }
+      },
+      "system-link": "Systeminfo und Protokoll"
     },
     "audio": {
       "title": "Audio",
@@ -531,6 +532,44 @@
           "label": "WLAN-Stromsparen ausschalten",
           "help": "Hält die Jukebox im WLAN erreichbar."
         }
+      }
+    },
+    "system": {
+      "title": "System",
+      "info": {
+        "title": "Systeminfo",
+        "error": "Die Systeminfo konnte nicht geladen werden.",
+        "plugins-failed": "Diese Teile der Jukebox sind nicht richtig gestartet: {{plugins}}. Details stehen im Fehlerprotokoll.",
+        "model": "Gerät",
+        "os": "Betriebssystem",
+        "kernel": "Kernel",
+        "hostname": "Hostname",
+        "version": "Jukebox-Version",
+        "git": "Git-Stand",
+        "python": "Python",
+        "uptime": "Läuft seit",
+        "jukebox-start": "Jukebox gestartet",
+        "memory": "Arbeitsspeicher",
+        "memory-value": "{{available}} frei von {{total}}",
+        "load": "Last (1 / 5 / 15 min)",
+        "power": "Stromversorgung"
+      },
+      "log": {
+        "title": "Protokoll",
+        "debug": "Debug-Meldungen aufzeichnen",
+        "debug-help": "Hilft bei der Fehlersuche, schreibt aber viel auf die SD-Karte. Nach der Fehlersuche wieder ausschalten.",
+        "app": "Alle Meldungen",
+        "errors": "Fehler",
+        "refresh": "Aktualisieren",
+        "copy": "Kopieren",
+        "copied": "Kopiert",
+        "filter": "Filter",
+        "error": "Das Protokoll konnte nicht geladen werden.",
+        "no-file": "Dieses Protokoll wird nicht geschrieben (siehe logger.yaml).",
+        "last-lines": "Die letzten {{count}} Zeilen aus {{file}}",
+        "all-lines": "{{count}} Zeilen aus {{file}}",
+        "empty": "Keine Einträge.",
+        "content": "Protokollinhalt"
       }
     }
   },

@@ -185,3 +185,35 @@ def configure_from_file(filename=None):
         if isinstance(h, logging.handlers.RotatingFileHandler):
             h.doRollover()
     return logger
+
+
+#: Name of the handler in logger.yaml that writes app.log
+DEBUG_FILE_HANDLER = 'debug_file_handler'
+
+
+def file_handlers(name=None):
+    """The RotatingFileHandlers of the 'jb' and the root logger, optionally only those named *name*"""
+    seen = []
+    for source in (logging.getLogger('jb'), logging.getLogger()):
+        for h in source.handlers:
+            if isinstance(h, logging.handlers.RotatingFileHandler) and h not in seen:
+                if name is None or h.name == name:
+                    seen.append(h)
+    return seen
+
+
+def set_debug_logging(enabled: bool) -> bool:
+    """Write debug messages to app.log (``enabled``) or only info and above
+
+    Debug messages help to find errors, but on a Raspberry Pi they mean many writes
+    to the SD card. Returns False if logger.yaml configures no debug file handler."""
+    level = logging.DEBUG if enabled else logging.INFO
+    handlers = file_handlers(DEBUG_FILE_HANDLER)
+    for h in handlers:
+        h.setLevel(level)
+    return bool(handlers)
+
+
+def is_debug_logging() -> bool:
+    """True if app.log receives debug messages"""
+    return any(h.level <= logging.DEBUG for h in file_handlers(DEBUG_FILE_HANDLER))

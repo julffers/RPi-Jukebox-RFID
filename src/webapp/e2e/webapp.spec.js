@@ -41,7 +41,33 @@ const rpcResults = {
     },
   ],
   get_folder_settings: { resume: true, shuffle: false, loop: false, single: false },
+  get_debug_logging: false,
   get_ip_address: '192.168.1.42',
+  get_log_tail: {
+    file: 'app.log',
+    lines: [
+      '03.12.2026 09:00:00 - 42:daemon.py - jb.daemon - MainThread - INFO - Starting Jukebox Daemon',
+      '03.12.2026 09:00:05 - 99:reader.py - jb.rfid - Thread-1 - INFO - Received card id = 0001234567',
+    ],
+    log: 'app',
+    truncated: false,
+  },
+  get_system_info: {
+    debug_logging: false,
+    git: 'abc1234 [2026-12-03] Web App: system page',
+    hostname: 'phoniebox',
+    jukebox_start: 1_796_000_000,
+    kernel: '6.12.34+rpt-rpi-v8',
+    load: [0.42, 0.35, 0.3],
+    memory: { available: 200_000_000, total: 438_000_000 },
+    model: 'Raspberry Pi Zero 2 W Rev 1.0',
+    os: 'Debian GNU/Linux 13 (trixie)',
+    plugins_failed: {},
+    python: '3.13.5',
+    uptime_sec: 7_380,
+    version: '3.7.0-alpha',
+  },
+  get_throttled: 'All OK - not throttled',
   get_second_swipe_action: 'toggle',
   get_outputs: {
     active_sink: 'speaker',
@@ -908,5 +934,29 @@ test('more settings are saved and offer a restart when needed', async ({ page })
   await page.getByRole('button', { name: 'Restart now' }).click();
   await expect.poll(() => rpcCalls.some(call => call.plugin === 'restart_service')).toBe(true);
   await expect(page.getByText('The Jukebox is restarting …')).toBeVisible();
+  expect(consoleErrors).toEqual([]);
+});
+
+test('the system page shows info and the log and switches debug logging', async ({ page }) => {
+  const consoleErrors = collectConsoleErrors(page);
+  const { rpcCalls } = await mockBackend(page);
+  await page.goto('/#/settings');
+
+  await page.getByRole('link', { name: 'System info and log' }).click();
+  await expect(page).toHaveURL(/#\/settings\/system$/);
+  await expect(page.getByText('Raspberry Pi Zero 2 W Rev 1.0')).toBeVisible();
+  await expect(page.getByText('2 h 3 min')).toBeVisible();
+  await expect(page.getByRole('log')).toContainText('Received card id = 0001234567');
+
+  await page.getByRole('switch', { name: 'Record debug messages' }).click();
+  await expect.poll(() => rpcCalls.find(call => call.plugin === 'set_debug_logging')?.kwargs)
+    .toEqual({ enabled: true });
+
+  await page.getByRole('button', { name: 'Errors' }).click();
+  await expect.poll(() => rpcCalls.filter(call => call.plugin === 'get_log_tail').map(call => call.kwargs.log))
+    .toContain('errors');
+
+  await page.getByRole('link', { name: 'Back' }).click();
+  await expect(page).toHaveURL(/#\/settings$/);
   expect(consoleErrors).toEqual([]);
 });

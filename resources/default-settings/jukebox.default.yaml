@@ -179,6 +179,10 @@ speaking_text:
 sync_rfidcards:
   enable: false
   config_file: ../../shared/settings/sync_rfidcards.yaml
+logging:
+  # Write debug messages to shared/logs/app.log. They help to find errors, but mean many
+  # writes to the SD card. Can be switched in the Web App (Settings, System)
+  debug: false
 webapp:
   coverart_cache_path: ../../src/webapp/build/cover-cache
   # Load cover arts in Webapp. Change to false in case you have performance issue

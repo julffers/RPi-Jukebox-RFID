@@ -384,6 +384,33 @@ const commands = {
     argKeys: ['key', 'value'],
   },
 
+  getSystemInfo: {
+    _package: 'misc',
+    plugin: 'get_system_info',
+  },
+
+  getLogTail: {
+    _package: 'misc',
+    plugin: 'get_log_tail',
+    argKeys: ['log', 'lines'],
+  },
+
+  getDebugLogging: {
+    _package: 'misc',
+    plugin: 'get_debug_logging',
+  },
+
+  setDebugLogging: {
+    _package: 'misc',
+    plugin: 'set_debug_logging',
+    argKeys: ['enabled'],
+  },
+
+  getThrottled: {
+    _package: 'host',
+    plugin: 'get_throttled',
+  },
+
   restartService: {
     _package: 'host',
     plugin: 'restart_service',

@@ -1,5 +1,6 @@
 
 import { Grid } from '@mui/material';
+import { Route, Routes } from 'react-router-dom';
 
 import SettingsAudio from './audio/index';
 import SettingsAutoHotspot from './autohotspot';
@@ -10,10 +11,11 @@ import SettingsSpotify from './spotify';
 import SettingsStatus from './status/index';
 import SettingsTimers from './timers/index';
 import SystemControls from './systemcontrols';
+import SettingsSystem from './system/index';
 
 import { useTheme } from '@mui/material/styles';
 
-const Settings = () => {
+const SettingsOverview = () => {
   const theme = useTheme();
   const spacer = { marginBottom: theme.spacing(1) }
 
@@ -57,5 +59,12 @@ const Settings = () => {
     </Grid>
   );
 };
+
+const Settings = () => (
+  <Routes>
+    <Route index element={<SettingsOverview />} />
+    <Route path="system" element={<SettingsSystem />} />
+  </Routes>
+);
 
 export default Settings;
