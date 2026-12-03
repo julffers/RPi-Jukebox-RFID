@@ -10,6 +10,7 @@ import {
   encodeMessage,
   preparePayload
 } from './utils';
+import { reportConnection } from '../utils/app-status';
 
 const REQUEST_TIMEOUT_MS = 15000;
 const RECONNECT_MIN_MS = 1000;
@@ -92,6 +93,7 @@ function connectEventSocket() {
       return;
     }
     reconnectDelay = RECONNECT_MIN_MS;
+    reportConnection(true);
     sendSubscription('subscribe', Array.from(currentTopics()));
   };
 
@@ -112,6 +114,7 @@ function connectEventSocket() {
       return;
     }
     eventSocket = null;
+    reportConnection(false);
     scheduleReconnect();
   };
 }

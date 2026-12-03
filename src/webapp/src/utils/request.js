@@ -1,5 +1,6 @@
 import { socketRequest } from "../sockets";
 import commands from "../commands";
+import { reportError } from "./app-status";
 
 const request = async (command, kwargs = {}) => {
   try {
@@ -15,6 +16,7 @@ const request = async (command, kwargs = {}) => {
   }
   catch (error) {
     console.error(`${command}: `, error);
+    reportError(command, error);
     return { error };
   };
 };

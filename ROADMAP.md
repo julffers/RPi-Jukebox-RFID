@@ -155,7 +155,9 @@ Leistung
 
 ## Phase 4: Konfiguration über die Web App
 
-- [ ] Fehleranzeige und Verbindungsstatus in der Web App
+- [x] Fehleranzeige und Verbindungsstatus in der Web App
+  - Banner, wenn die Phoniebox nicht erreichbar ist (nach 2 s, damit kurze Neustarts nicht aufblinken)
+  - Meldung bei fehlgeschlagenen Aktionen mit der Fehlermeldung des Backends
 - [ ] Einstellungsseite für die wichtigsten Optionen aus `jukebox.yaml`
 - [ ] Systeminfo und Log-Anzeige, Debug-Logging ein/aus
 - [ ] WLAN-Konfiguration

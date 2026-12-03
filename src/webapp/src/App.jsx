@@ -7,6 +7,7 @@ import Grid from '@mui/material/Grid';
 import AppSettingsProvider from './context/appsettings';
 import PubSubProvider from './context/pubsub';
 import PlayerProvider from './context/player';
+import AppStatus from './components/Status';
 import Router from './router';
 
 function App() {
@@ -24,6 +25,7 @@ function App() {
           >
             <Router />
           </Grid>
+          <AppStatus />
         </AppSettingsProvider>
       </PlayerProvider>
     </PubSubProvider>

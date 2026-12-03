@@ -465,5 +465,9 @@
     "systemcontrols": {
       "title": "System Controls"
     }
+  },
+  "status": {
+    "offline": "No connection to the Phoniebox. Trying again …",
+    "action-failed": "Action failed: {{message}}"
   }
 }

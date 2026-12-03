@@ -463,5 +463,9 @@
     "systemcontrols": {
       "title": "Systemsteuerung"
     }
+  },
+  "status": {
+    "offline": "Keine Verbindung zur Phoniebox. Neuer Versuch läuft …",
+    "action-failed": "Aktion fehlgeschlagen: {{message}}"
   }
 }

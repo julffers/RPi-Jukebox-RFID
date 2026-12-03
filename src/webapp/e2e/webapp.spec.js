@@ -84,6 +84,8 @@ async function mockBackend(
   page,
   {
     failRpc = false,
+    failMethods = [],
+    offline = false,
     rpcGate,
     showCovers = false,
     streamingLibrary = false,
@@ -208,6 +210,17 @@ async function mockBackend(
     }
 
     const key = payload.method || payload.plugin;
+    if (failMethods.includes(key)) {
+      await route.fulfill({
+        body: JSON.stringify({
+          id: payload.id,
+          error: { message: `${key} went wrong` },
+        }),
+        contentType: 'application/json',
+        status: 200,
+      });
+      return;
+    }
     let result = rpcResults[key] ?? null;
     if (key === 'get_app_settings') {
       result = { show_covers: showCovers };
@@ -330,6 +343,10 @@ async function mockBackend(
   }));
 
   await page.routeWebSocket('**/api/v1/events', socket => {
+    if (offline) {
+      socket.close();
+      return;
+    }
     eventSockets.add(socket);
     socket.onMessage(message => {
       const payload = JSON.parse(message);
@@ -684,6 +701,23 @@ test('RPC failures leave navigation and an error state available', async ({ page
   await expect(page.getByText('An error occurred while loading cards list.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Settings' })).toBeVisible();
   await expectStableLayout(page);
+});
+
+test('an unreachable Phoniebox is shown app-wide', async ({ page }) => {
+  await mockBackend(page, { offline: true });
+  await page.goto('/');
+
+  await expect(page.getByRole('status')).toContainText('No connection to the Phoniebox');
+  await expect(page.getByRole('link', { name: 'Settings' })).toBeVisible();
+});
+
+test('a failed action shows its error', async ({ page }) => {
+  await mockBackend(page, { failMethods: ['play_folder'] });
+  await page.goto('/#/library/folders/Music%2FRock');
+
+  await page.getByRole('button', { name: 'Albums' }).click();
+
+  await expect(page.getByText('Action failed: play_folder went wrong')).toBeVisible();
 });
 
 test('timer settings follow authoritative backend state', async ({ page }) => {
