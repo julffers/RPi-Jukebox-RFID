@@ -148,7 +148,8 @@ Leistung
   - Nebenbei behoben: Stop (Karte oder Wechsel zu Spotify) setzte die Resume-Position lokaler Ordner
     auf den Anfang des Titels zurück
 - [x] Installer-Option für Spotify (aus #2699)
-- [ ] librespot-Binärdateien im Fork veröffentlichen (Workflow `build_librespot.yml`, Release `librespot-builds`)
+- [x] librespot-Binärdateien im Fork veröffentlichen (Workflow `build_librespot.yml`, Release `librespot-builds`
+  für amd64, arm64 und armv7, Prüfsummen stimmen mit `installation/librespot-checksums.sha256` überein)
 - [ ] Prüfen auf der Zielhardware: Spotify-Konto verbinden, v2-Spotify-Karten, Last auf dem Zero 2 W
   - Voraussetzungen: Spotify Premium und eine eigene App im Spotify Developer Dashboard (Client ID)
 
