@@ -1,6 +1,8 @@
 # IMPORTANT:
 # Always use relative path from folder `src/jukebox` (`../../`), but do not use relative paths with `~/`.
 # Sole (!) exception is in playermpd.mpd_conf
+# Version of this file for the automatic migration on update. Do not change
+config_version: 2
 system:
   box_name: Jukebox
 modules:

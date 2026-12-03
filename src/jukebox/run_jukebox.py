@@ -15,8 +15,21 @@ import os.path
 import argparse
 import logging
 import logging.config
+import jukebox.config_migration
 import jukebox.daemon
 import misc.loggingext
+
+
+def migrate_configuration(jukebox_file, logger_file):
+    """Migrate the configuration files of an older release before they are used
+
+    Logging is not configured yet: return the messages and log them later"""
+    try:
+        results = jukebox.config_migration.migrate_settings(jukebox_file, logger_file)
+        return [(logging.WARNING, line) for line in jukebox.config_migration.describe(results)]
+    except Exception as e:
+        # Start with the configuration as it is: most keys have defaults in the code
+        return [(logging.ERROR, f"Configuration migration failed: {e}")]
 
 
 def main():
@@ -43,6 +56,8 @@ def main():
                                help="decrease logger verbosity level from warning to error (-q) to critical (-qq)")
     args = argparser.parse_args()
 
+    migration_messages = migrate_configuration(args.conf.name, args.logger)
+
     if args.verbose is not None:
         logger = misc.loggingext.configure_default({1: logging.INFO, 2: logging.DEBUG}[min(args.verbose, 2)],
                                                    with_publisher=True)
@@ -53,6 +68,9 @@ def main():
                                                    with_publisher=True)
     else:
         logger = misc.loggingext.configure_from_file(args.logger)
+
+    for level, message in migration_messages:
+        logger.log(level, message)
 
     if working_path != script_path:
         logger.warning("It is working_path != script_path."
