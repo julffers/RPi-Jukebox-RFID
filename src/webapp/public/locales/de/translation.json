@@ -571,6 +571,46 @@
         "empty": "Keine Einträge.",
         "content": "Protokollinhalt"
       }
+    },
+    "wifi": {
+      "title": "WLAN",
+      "connected": "Verbunden über {{device}}",
+      "error": "Die WLAN-Einstellungen konnten nicht geladen werden.",
+      "not-available": "Dieses System verwaltet WLAN nicht über NetworkManager. WLAN lässt sich hier nicht einstellen.",
+      "none-saved": "Es ist kein WLAN gespeichert.",
+      "saved": "Gespeicherte WLANs",
+      "active": "Verbunden",
+      "add": {
+        "button": "WLAN hinzufügen",
+        "title": "WLAN hinzufügen",
+        "description": "Die Phoniebox merkt sich das WLAN und verbindet sich damit, sobald das aktuelle WLAN nicht erreichbar ist, z. B. an einem neuen Ort.",
+        "scan-failed": "Die Suche nach WLANs hat nicht geklappt. Gib den Namen von Hand ein.",
+        "in-range": "WLANs in Reichweite",
+        "ssid": "Name des WLANs (SSID)",
+        "ssid-invalid": "Der Name ist zu lang (höchstens 32 Zeichen).",
+        "open": "Offenes WLAN ohne Passwort",
+        "password": "Passwort",
+        "password-help": "8 bis 63 Zeichen, ohne Umlaute.",
+        "password-invalid": "Das Passwort muss 8 bis 63 Zeichen haben (Buchstaben ohne Umlaute, Ziffern, Satzzeichen).",
+        "show-password": "Passwort anzeigen",
+        "hide-password": "Passwort verbergen",
+        "hidden": "Verstecktes WLAN",
+        "failed": "Das WLAN konnte nicht gespeichert werden: {{message}}",
+        "done": "WLAN „{{ssid}}“ gespeichert."
+      },
+      "delete": {
+        "title": "WLAN „{{ssid}}“ entfernen",
+        "description": "Die Phoniebox vergisst das WLAN „{{ssid}}“ und sein Passwort.",
+        "confirm": "Entfernen",
+        "done": "WLAN „{{ssid}}“ entfernt."
+      },
+      "connect": {
+        "button": "Jetzt verbinden",
+        "title": "Zu „{{ssid}}“ wechseln",
+        "description": "Die Phoniebox wechselt in das WLAN „{{ssid}}“. Die Web App verliert dabei die Verbindung. Ist dein Gerät auch in diesem WLAN, öffne die Web App danach neu. Klappt die Verbindung nicht, verbindet sich die Phoniebox wieder mit einem anderen gespeicherten WLAN (oder öffnet den Hotspot, falls eingerichtet).",
+        "confirm": "Wechseln",
+        "done": "Die Phoniebox wechselt zu „{{ssid}}“ …"
+      }
     }
   },
   "status": {

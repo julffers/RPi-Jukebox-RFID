@@ -10,6 +10,7 @@ import SettingsSecondSwipe from './secondswipe';
 import SettingsSpotify from './spotify';
 import SettingsStatus from './status/index';
 import SettingsTimers from './timers/index';
+import SettingsWifi from './wifi/index';
 import SystemControls from './systemcontrols';
 import SettingsSystem from './system/index';
 
@@ -52,6 +53,9 @@ const SettingsOverview = () => {
       </Grid>
       <Grid>
         <SettingsBox />
+      </Grid>
+      <Grid>
+        <SettingsWifi />
       </Grid>
       <Grid>
         <SettingsAutoHotspot />

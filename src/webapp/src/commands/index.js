@@ -411,6 +411,34 @@ const commands = {
     plugin: 'get_throttled',
   },
 
+  getWifiStatus: {
+    _package: 'host',
+    plugin: 'get_wifi_status',
+  },
+
+  scanWifi: {
+    _package: 'host',
+    plugin: 'scan_wifi',
+  },
+
+  addWifi: {
+    _package: 'host',
+    plugin: 'add_wifi',
+    argKeys: ['ssid', 'password', 'hidden'],
+  },
+
+  deleteWifi: {
+    _package: 'host',
+    plugin: 'delete_wifi',
+    argKeys: ['uuid'],
+  },
+
+  connectWifi: {
+    _package: 'host',
+    plugin: 'connect_wifi',
+    argKeys: ['uuid'],
+  },
+
   restartService: {
     _package: 'host',
     plugin: 'restart_service',

@@ -68,6 +68,17 @@ const rpcResults = {
     version: '3.7.0-alpha',
   },
   get_throttled: 'All OK - not throttled',
+  get_wifi_status: {
+    available: true,
+    device: { connection: 'preconfigured', device: 'wlan0', state: 'connected' },
+    networks: [
+      { active: true, hidden: false, name: 'preconfigured', priority: 0, ssid: 'Zuhause', uuid: 'u1' },
+    ],
+  },
+  scan_wifi: [
+    { in_use: true, secure: true, signal: 72, ssid: 'Zuhause' },
+    { in_use: false, secure: true, signal: 55, ssid: 'Ferienhaus' },
+  ],
   get_second_swipe_action: 'toggle',
   get_outputs: {
     active_sink: 'speaker',
@@ -680,9 +691,10 @@ test('Spotify account and device status render in settings', async ({ page }) =>
   const spotifyTitle = page.getByText('Spotify', { exact: true });
   await spotifyTitle.scrollIntoViewIfNeeded();
   await expect(spotifyTitle).toBeVisible();
-  await expect(page.getByText('Connected', { exact: true })).toBeVisible();
-  await expect(page.getByText('Phoniebox', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Disconnect' })).toBeVisible();
+  const spotifyCard = page.locator('.MuiCard-root').filter({ has: spotifyTitle });
+  await expect(spotifyCard.getByText('Connected', { exact: true })).toBeVisible();
+  await expect(spotifyCard.getByText('Phoniebox', { exact: true })).toBeVisible();
+  await expect(spotifyCard.getByRole('button', { name: 'Disconnect' })).toBeVisible();
   await expectStableLayout(page);
   expect(consoleErrors).toEqual([]);
 });
@@ -958,5 +970,23 @@ test('the system page shows info and the log and switches debug logging', async 
 
   await page.getByRole('link', { name: 'Back' }).click();
   await expect(page).toHaveURL(/#\/settings$/);
+  expect(consoleErrors).toEqual([]);
+});
+
+test('a WiFi network is saved from the networks in range', async ({ page }) => {
+  const consoleErrors = collectConsoleErrors(page);
+  const { rpcCalls } = await mockBackend(page);
+  await page.goto('/#/settings');
+
+  await expect(page.getByRole('list', { name: 'Saved WiFi networks' })).toContainText('Zuhause');
+  await page.getByRole('button', { name: 'Add WiFi' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByText('Ferienhaus').click();
+  await dialog.getByRole('textbox', { name: 'Password' }).fill('urlaub2026');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+
+  await expect.poll(() => rpcCalls.find(call => call.plugin === 'add_wifi')?.kwargs)
+    .toEqual({ ssid: 'Ferienhaus', password: 'urlaub2026', hidden: false });
+  await expect(page.getByText('WiFi “Ferienhaus” saved.')).toBeVisible();
   expect(consoleErrors).toEqual([]);
 });

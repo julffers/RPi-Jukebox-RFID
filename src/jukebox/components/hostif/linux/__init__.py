@@ -9,6 +9,7 @@ import jukebox.plugs as plugin
 import jukebox.cfghandler
 import jukebox.publishing
 import jukebox.speaking_text
+import jukebox.wifi_nm
 from jukebox.multitimer import GenericEndlessTimerClass
 
 logger = logging.getLogger('jb.host.lnx')
@@ -290,6 +291,57 @@ def start_autohotspot():
     else:
         logger.info("Skipping since no autohotspot functionality is installed.")
         return 'not-installed'
+
+
+# ---------------------------------------------------------------------------
+# WiFi networks (NetworkManager)
+# ---------------------------------------------------------------------------
+_wifi = None
+
+
+def _wifi_manager() -> jukebox.wifi_nm.NetworkManagerWifi:
+    global _wifi
+    if _wifi is None:
+        _wifi = jukebox.wifi_nm.NetworkManagerWifi()
+    return _wifi
+
+
+@plugin.register
+def get_wifi_status():
+    """WiFi device state and the saved networks
+
+    Returns ``{'available': False}`` if the system does not use NetworkManager"""
+    wifi = _wifi_manager()
+    if not wifi.available:
+        return {'available': False, 'device': None, 'networks': []}
+    return {'available': True, 'device': wifi.device(), 'networks': wifi.saved_networks()}
+
+
+@plugin.register
+def scan_wifi():
+    """WiFi networks in range: ``[{'ssid', 'signal', 'secure', 'in_use'}, ...]``"""
+    return _wifi_manager().scan()
+
+
+@plugin.register
+def add_wifi(ssid: str, password: str = '', hidden: bool = False):
+    """Save a WiFi network without connecting to it
+
+    NetworkManager connects to it when the current network is not in range. A saved network
+    with the same name is replaced."""
+    return _wifi_manager().add(ssid, password, hidden=bool(hidden))
+
+
+@plugin.register
+def delete_wifi(uuid: str):
+    """Remove a saved WiFi network. The network in use cannot be removed"""
+    _wifi_manager().delete(uuid)
+
+
+@plugin.register
+def connect_wifi(uuid: str):
+    """Switch to a saved WiFi network after 2 seconds. The Web App loses its connection"""
+    _wifi_manager().connect(uuid)
 
 
 # ---------------------------------------------------------------------------

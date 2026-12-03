@@ -170,7 +170,12 @@ Leistung
   - Die letzten 300 Zeilen von `app.log` oder `errors.log`, mit Filter und Kopieren für Fehlerberichte
   - Debug-Meldungen in `app.log` nur auf Wunsch (`logging.debug` in `jukebox.yaml`, Standard aus),
     spart Schreibzugriffe auf die SD-Karte
-- [ ] WLAN-Konfiguration
+- [x] WLAN-Konfiguration
+  - Karte „WLAN“ in den Einstellungen: gespeicherte WLANs, hinzufügen (aus der Suche oder von Hand,
+    auch offen oder versteckt), entfernen, zu einem gespeicherten WLAN wechseln
+  - Über NetworkManager (`nmcli`, mit `sudo`); ein neues WLAN wird nur gespeichert, nicht sofort verbunden,
+    damit die Web App erreichbar bleibt. Das Hotspot-Profil und das aktive WLAN sind geschützt
+  - Auf der Zielhardware prüfen (im Container gibt es kein NetworkManager)
 - [x] Karten-Dialog: manuelle Karten-ID, Optionen pro Karte
   - Karten-ID von Hand eingeben, wenn keine Karte gescannt wurde (z. B. IDs der alten Phoniebox),
     „Andere Karte“ wechselt die ID; bereits registrierte Karten werden angezeigt

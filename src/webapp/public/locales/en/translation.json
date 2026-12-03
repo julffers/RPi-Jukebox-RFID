@@ -573,6 +573,46 @@
         "empty": "No entries.",
         "content": "Log content"
       }
+    },
+    "wifi": {
+      "title": "WiFi",
+      "connected": "Connected through {{device}}",
+      "error": "The WiFi settings could not be loaded.",
+      "not-available": "This system does not manage WiFi with NetworkManager. WiFi cannot be set up here.",
+      "none-saved": "No WiFi network is saved.",
+      "saved": "Saved WiFi networks",
+      "active": "Connected",
+      "add": {
+        "button": "Add WiFi",
+        "title": "Add WiFi",
+        "description": "The Phoniebox remembers the network and connects to it when the current network is not in range, e.g. at a new place.",
+        "scan-failed": "Searching for networks did not work. Enter the name by hand.",
+        "in-range": "Networks in range",
+        "ssid": "Network name (SSID)",
+        "ssid-invalid": "The name is too long (at most 32 characters).",
+        "open": "Open network without password",
+        "password": "Password",
+        "password-help": "8 to 63 characters.",
+        "password-invalid": "The password must have 8 to 63 characters (letters without accents, digits, punctuation).",
+        "show-password": "Show password",
+        "hide-password": "Hide password",
+        "hidden": "Hidden network",
+        "failed": "The network could not be saved: {{message}}",
+        "done": "WiFi “{{ssid}}” saved."
+      },
+      "delete": {
+        "title": "Remove WiFi “{{ssid}}”",
+        "description": "The Phoniebox forgets the network “{{ssid}}” and its password.",
+        "confirm": "Remove",
+        "done": "WiFi “{{ssid}}” removed."
+      },
+      "connect": {
+        "button": "Connect now",
+        "title": "Switch to “{{ssid}}”",
+        "description": "The Phoniebox switches to the network “{{ssid}}”. The Web App loses its connection. If your device is in this network too, open the Web App again afterwards. If connecting fails, the Phoniebox connects to another saved network again (or opens the hotspot, if set up).",
+        "confirm": "Switch",
+        "done": "The Phoniebox switches to “{{ssid}}” …"
+      }
     }
   },
   "status": {
