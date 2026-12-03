@@ -211,6 +211,75 @@ _validate_noninteractive_config() {
     fi
 }
 
+# Phoniebox future3 runs on Raspberry Pi OS (Debian) 13 "Trixie" or later on
+# a Raspberry Pi. Check this before anything is changed on the system.
+# SKIP_SYSTEM_CHECK=true skips the check (at your own risk).
+MIN_DEBIAN_VERSION=13
+MIN_FREE_SPACE_MB=1024
+_check_system() {
+    if [[ "${SKIP_SYSTEM_CHECK:-false}" == "true" ]]; then
+        print_lc "WARNING: System check skipped (SKIP_SYSTEM_CHECK=true)."
+        return 0
+    fi
+
+    local errors=()
+    local os_release="${OS_RELEASE_FILE:-/etc/os-release}"
+    local os_id="" os_id_like="" os_version_id="" os_name=""
+    if [[ -r "${os_release}" ]]; then
+        # shellcheck disable=SC1090
+        os_id=$(. "${os_release}"; echo "${ID:-}")
+        os_id_like=$(. "${os_release}"; echo "${ID_LIKE:-}")
+        os_version_id=$(. "${os_release}"; echo "${VERSION_ID:-}")
+        os_name=$(. "${os_release}"; echo "${PRETTY_NAME:-${ID:-unknown}}")
+    fi
+    if [[ "${os_id}" != "debian" && "${os_id}" != "raspbian" && " ${os_id_like} " != *" debian "* ]]; then
+        errors+=("Unsupported operating system '${os_name:-unknown}'. Use Raspberry Pi OS Lite (Trixie).")
+    elif [[ ! "${os_version_id}" =~ ^[0-9]+$ ]] || (( os_version_id < MIN_DEBIAN_VERSION )); then
+        errors+=("Unsupported operating system version '${os_name}'. Debian ${MIN_DEBIAN_VERSION} (Trixie) or later is required.")
+    fi
+
+    local machine
+    machine=$(uname -m)
+    case "${machine}" in
+        armv7l|aarch64)
+            ;;
+        armv6l)
+            print_lc "WARNING: ARMv6 model (Pi 1 / Zero 1) detected. The installation is slow and Spotify is not available."
+            ;;
+        x86_64)
+            # The CI tests run in amd64 containers
+            if [[ "${CI_RUNNING:-}" != "true" ]]; then
+                errors+=("Unsupported architecture '${machine}'. Phoniebox runs on a Raspberry Pi (ARM).")
+            fi
+            ;;
+        *)
+            errors+=("Unsupported architecture '${machine}'. Phoniebox runs on a Raspberry Pi (ARM).")
+            ;;
+    esac
+
+    if [[ "$(id -u)" -eq 0 ]]; then
+        errors+=("Do not run the installer as root or with sudo. Run it as your normal user (e.g. 'pi').")
+    fi
+
+    local free_mb
+    free_mb=$(df -Pm "${HOME_PATH}" 2>/dev/null | awk 'NR==2 {print $4}')
+    if [[ "${free_mb}" =~ ^[0-9]+$ ]] && (( free_mb < MIN_FREE_SPACE_MB )); then
+        errors+=("Not enough free disk space: ${free_mb} MB available, at least ${MIN_FREE_SPACE_MB} MB needed.")
+    fi
+
+    if [[ "${#errors[@]}" -gt 0 ]]; then
+        print_lc "\n############## SYSTEM CHECK FAILED ##############"
+        local error
+        for error in "${errors[@]}"; do
+            print_lc "ERROR: ${error}"
+        done
+        print_lc "Nothing was changed on your system.
+To try it anyway, run the installer with SKIP_SYSTEM_CHECK=true (unsupported)."
+        exit 1
+    fi
+    log "System check passed: ${os_name}, ${machine}, ${free_mb:-?} MB free"
+}
+
 _download_jukebox_source() {
   log "#########################################################"
   print_c "Downloading Phoniebox software from Github ..."
@@ -260,6 +329,7 @@ echo GIT_URL $GIT_URL
 _validate_noninteractive_config
 
 ### CHECK PREREQUISITE
+_check_system
 _check_existing_installation
 
 ### RUN INSTALLATION

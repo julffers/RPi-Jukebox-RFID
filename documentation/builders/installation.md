@@ -14,6 +14,15 @@ Both modes install the same software; they only differ in how the installation o
 > [!IMPORTANT]
 > All Raspberry Pi models are supported. For sufficient performance, **we recommend Pi 2, 3 or Zero 2** (`ARMv7` models). Because Pi 1 or Zero 1 (`ARMv6` models) have limited resources, they are slower (during installation and start up procedure) and might require a bit more work! Pi 4 and 5 are an excess ;-)
 
+The installer checks the system before it changes anything and stops with a message if
+
+* the operating system is not Raspberry Pi OS or Debian 13 "Trixie" (or later),
+* the Pi is not an ARM model,
+* it runs as `root` or with `sudo` (run it as your normal user),
+* less than 1 GB of disk space is free.
+
+Developers can skip the check with `SKIP_SYSTEM_CHECK=true` (unsupported).
+
 Before you can install the Phoniebox software, you need to prepare your Raspberry Pi.
 
 This instruction uses the official [Raspberry Pi Imager](https://www.raspberrypi.com/software/). We recommend using the latest **Raspberry Pi OS Lite** image - Trixie.
@@ -313,6 +322,7 @@ Every option below is a plain shell variable. Values set via the config file or 
 | `ENABLE_KIOSK_MODE` | `false` | Launch the Web App in kiosk mode on boot |
 | `DISABLE_ONBOARD_AUDIO` | `false` | Disable the Pi's on-chip audio (recommended with external sound cards) |
 | `HIFIBERRY_BOARD` | – | HiFiBerry HAT to enable, e.g. `hifiberry-dac`, `hifiberry-dacplus` |
+| `SKIP_SYSTEM_CHECK` | `false` | Skip the check of operating system, architecture, user and disk space (unsupported) |
 | `EXISTING_INSTALL_ACTION` | `backup` | Handling of an existing installation: `backup` or `remove` |
 
 The installer prints the log file path to the console (e.g. `INSTALLATION_LOGFILE=/home/pi/INSTALL-1234567890.log`) so a calling process can follow the installation live — see [Logs](#logs) below.

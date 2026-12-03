@@ -78,11 +78,15 @@ source <(
         -e '/^_load_install_config()/,/^}/p' \
         -e '/^_validate_noninteractive_config()/,/^}/p' \
         -e '/^_check_existing_installation()/,/^}/p' \
+        -e '/^_check_system()/,/^}/p' \
+        -e '/^MIN_DEBIAN_VERSION=/p' \
+        -e '/^MIN_FREE_SPACE_MB=/p' \
         "${REPOSITORY_ROOT}/installation/install-jukebox.sh"
 )
 declare -F _load_install_config >/dev/null || fail "could not extract _load_install_config"
 declare -F _validate_noninteractive_config >/dev/null || fail "could not extract _validate_noninteractive_config"
 declare -F _check_existing_installation >/dev/null || fail "could not extract _check_existing_installation"
+declare -F _check_system >/dev/null || fail "could not extract _check_system"
 
 TEST_ROOT=$(mktemp -d)
 trap 'rm -rf "${TEST_ROOT}"' EXIT
@@ -144,6 +148,60 @@ fi
 if ( NON_INTERACTIVE=false; _check_existing_installation ) >/dev/null 2>&1; then
     fail "an interactive rerun over an existing installation was accepted"
 fi
+
+# --- _check_system() rejects unsupported systems before any change ---
+OS_RELEASE_FILE="${TEST_ROOT}/os-release"
+HOME_PATH="${TEST_ROOT}"
+FAKE_MACHINE=aarch64
+FAKE_UID=1000
+FAKE_FREE_MB=5000
+uname() { echo "${FAKE_MACHINE}"; }
+id() { echo "${FAKE_UID}"; }
+df() { printf 'Filesystem 1M-blocks Used Available Capacity Mounted\n/dev/root 30000 1000 %s 4%% /\n' "${FAKE_FREE_MB}"; }
+write_os_release() { printf 'PRETTY_NAME="%s"\nID=%s\nVERSION_ID="%s"\n' "$1" "$2" "$3" > "${OS_RELEASE_FILE}"; }
+expect_system_check_failure() {
+    if ( _check_system ) >/dev/null 2>&1; then
+        fail "system check accepted: $1"
+    fi
+}
+
+write_os_release "Debian GNU/Linux 13 (trixie)" debian 13
+_check_system
+write_os_release "Raspbian GNU/Linux 13 (trixie)" raspbian 13
+_check_system
+write_os_release "Debian GNU/Linux 14 (forky)" debian 14
+_check_system
+write_os_release "Debian GNU/Linux 12 (bookworm)" debian 12
+expect_system_check_failure "Debian 12"
+write_os_release "Ubuntu 24.04" ubuntu 24.04
+expect_system_check_failure "Ubuntu"
+write_os_release "Debian GNU/Linux trixie/sid" debian ""
+expect_system_check_failure "a missing version"
+rm -f "${OS_RELEASE_FILE}"
+expect_system_check_failure "a missing os-release"
+
+write_os_release "Debian GNU/Linux 13 (trixie)" debian 13
+FAKE_MACHINE=armv7l; _check_system
+FAKE_MACHINE=armv6l; _check_system
+FAKE_MACHINE=x86_64
+expect_system_check_failure "x86_64 outside CI"
+( CI_RUNNING=true; _check_system ) || fail "x86_64 was rejected in CI"
+FAKE_MACHINE=riscv64
+expect_system_check_failure "riscv64"
+FAKE_MACHINE=aarch64
+
+FAKE_UID=0
+expect_system_check_failure "running as root"
+FAKE_UID=1000
+
+FAKE_FREE_MB=500
+expect_system_check_failure "too little disk space"
+FAKE_FREE_MB=5000
+
+write_os_release "Debian GNU/Linux 12 (bookworm)" debian 12
+( SKIP_SYSTEM_CHECK=true; _check_system ) || fail "SKIP_SYSTEM_CHECK=true did not skip the check"
+unset -f uname id df write_os_release expect_system_check_failure
+unset OS_RELEASE_FILE FAKE_MACHINE FAKE_UID FAKE_FREE_MB
 
 # --- _validate_noninteractive_config() fails fast on a broken config ---
 # ENABLE_RFID_READER is not set: the default (true) applies, so a missing
