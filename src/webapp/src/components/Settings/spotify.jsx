@@ -31,6 +31,7 @@ import {
   setSpotifyLibraryMode,
   startSpotifyAuthorization,
 } from '../../utils/spotify-api';
+import { clearAlbumListCache } from '../../utils/library-cache';
 
 const SettingsSpotify = () => {
   const { t } = useTranslation();
@@ -87,6 +88,8 @@ const SettingsSpotify = () => {
         const nextStatus = await loadStatus();
         if (nextStatus?.connected || popup.closed) {
           window.clearInterval(pollTimer.current);
+          // The library lists change with the connected account
+          clearAlbumListCache();
           if (!popup.closed) popup.close();
         }
       }, 1500);
@@ -102,6 +105,7 @@ const SettingsSpotify = () => {
     setIsLoading(true);
     try {
       await disconnectSpotify();
+      clearAlbumListCache();
       await loadStatus();
     }
     catch (requestError) {
@@ -115,6 +119,7 @@ const SettingsSpotify = () => {
     setIsUpdatingLibrary(true);
     try {
       setLibrary(await setSpotifyLibraryMode(mode));
+      clearAlbumListCache();
       setError(null);
     }
     catch (requestError) {
