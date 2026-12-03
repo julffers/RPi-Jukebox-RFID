@@ -17,7 +17,10 @@ TRANSFER_RETRY_DELAY = 0.5
 class SpotifyPlayer:
     """Control a configured librespot Spotify Connect device."""
 
-    def __init__(self, service, poll_interval=1.0):
+    #: While playing a folder, report its position for resume at least this often (seconds)
+    FOLDER_SAVE_INTERVAL = 30
+
+    def __init__(self, service, poll_interval=1.0, clock=time.monotonic):
         self.service = service
         self.api = service.api
         self.catalog = service.catalog
@@ -26,6 +29,14 @@ class SpotifyPlayer:
         self._device_id = None
         self._status = self._empty_status()
         self._lock = threading.RLock()
+        self._clock = clock
+        #: Library folder (with spotify.txt) that is playing, for second swipe and resume
+        self.current_folder = None
+        self._folder_uri = None
+        #: Called with (folder, {'file', 'elapsed', 'state'}, save) to store the resume position
+        self.folder_position_listener = None
+        self._folder_reported = None
+        self._folder_saved_at = 0.0
         self._status_timer = multitimer.GenericEndlessTimerClass(
             'spotify.timer_status',
             poll_interval,
@@ -51,6 +62,10 @@ class SpotifyPlayer:
             return
         if not self._device_id:
             return
+        if self.current_folder:
+            # Keep the position of the folder for resume
+            self._poll_status(report=False)
+            self._report_folder_position(force=True)
         try:
             self.api.put('/me/player/pause', params=self._device_params())
         except SpotifyError as error:
@@ -127,6 +142,7 @@ class SpotifyPlayer:
         return self._status.get(param) if param else self._status
 
     def play_single(self, song_url):
+        self._detach_folder()
         self._start_playback({'uris': [song_url]})
         self._poll_status()
 
@@ -136,17 +152,114 @@ class SpotifyPlayer:
                 'Spotify album and playlist cards require a content_uri.',
                 code='missing_spotify_uri',
             )
+        self._detach_folder()
+        self._start_playback(self._playback_body(content_uri))
+        self._poll_status()
+
+    def play_folder_uri(self, folder, content_uri, *, shuffle=False, loop=False, single=False, resume=None):
+        """Play the Spotify content of a library folder with ``spotify.txt``
+
+        :param folder: Library folder, used for second swipe and to store the resume position
+        :param content_uri: Spotify URI from ``spotify.txt``
+        :param shuffle: Shuffle the tracks
+        :param loop: Repeat the album or playlist
+        :param single: Repeat the current track
+        :param resume: (track URI, seconds) to continue at, or None to start at the beginning
+        """
+        body = self._playback_body(content_uri)
+        if resume and resume[0]:
+            track_uri, elapsed = resume
+            if 'context_uri' in body and not content_uri.startswith('spotify:artist:'):
+                # Artist contexts cannot start at a given track
+                body['offset'] = {'uri': track_uri}
+                body['position_ms'] = max(0, int(float(elapsed) * 1000))
+            elif body.get('uris') and track_uri in body['uris']:
+                body['offset'] = {'uri': track_uri}
+                body['position_ms'] = max(0, int(float(elapsed) * 1000))
+        if self.current_folder and self.current_folder != folder:
+            # Keep the position of the folder that played until now
+            self._report_folder_position(force=True)
+        with self._lock:
+            self.current_folder = folder
+            self._folder_uri = content_uri
+            self._folder_reported = None
+            # Do not report the position of the previous content as position of this folder
+            self._status = self._empty_status()
+        try:
+            try:
+                self._start_playback(body)
+            except SpotifyError as error:
+                if 'offset' not in body or error.status not in (400, 404):
+                    raise
+                # The stored track is no longer part of the album or playlist
+                logger.info("Cannot resume '%s' at the stored track (%s), starting at the beginning", folder, error)
+                body.pop('offset')
+                body.pop('position_ms')
+                self._start_playback(body)
+        except Exception:
+            # Nothing plays: the next card of the folder is a first swipe again
+            self._detach_folder()
+            raise
+        self._apply_modes(shuffle, loop, single)
+        self._poll_status()
+
+    def restart_folder(self):
+        """Start the content of the current folder from the beginning"""
+        if not self._folder_uri:
+            return self.replay()
+        self._start_playback(self._playback_body(self._folder_uri))
+        self._poll_status()
+
+    def _playback_body(self, content_uri):
         if content_uri == SpotifyCatalog.SAVED_TRACKS_URI:
             track_uris = self.catalog.saved_track_uris()
             if not track_uris:
                 raise SpotifyError('The Spotify Liked Songs collection is empty.')
-            body = {'uris': track_uris}
-        elif content_uri.startswith('spotify:track:'):
-            body = {'uris': [content_uri]}
-        else:
-            body = {'context_uri': content_uri}
-        self._start_playback(body)
-        self._poll_status()
+            return {'uris': track_uris}
+        if content_uri.startswith('spotify:track:'):
+            return {'uris': [content_uri]}
+        return {'context_uri': content_uri}
+
+    def _apply_modes(self, shuffle, loop, single):
+        params = self._device_params() or {}
+        try:
+            self.api.put('/me/player/shuffle', params={**params, 'state': str(bool(shuffle)).lower()})
+            repeat = 'track' if single else ('context' if loop else 'off')
+            self.api.put('/me/player/repeat', params={**params, 'state': repeat})
+        except SpotifyError as error:
+            logger.warning('Could not set Spotify shuffle and repeat: %s', error)
+
+    def _detach_folder(self):
+        with self._lock:
+            self.current_folder = None
+            self._folder_uri = None
+            self._folder_reported = None
+
+    def _report_folder_position(self, force=False):
+        """Hand the position of the playing folder to the listener: on changes, and saved periodically"""
+        listener = self.folder_position_listener
+        with self._lock:
+            folder = self.current_folder
+            status = self._status
+        if listener is None or not folder or not status.get('file'):
+            return
+        position = {'file': status['file'], 'elapsed': status.get('elapsed', '0.0'),
+                    'state': status.get('state', 'stop')}
+        now = self._clock()
+        previous = self._folder_reported
+        save = (force or previous is None or previous['state'] != position['state']
+                or previous['file'] != position['file']
+                or (position['state'] == 'play' and now - self._folder_saved_at >= self.FOLDER_SAVE_INTERVAL))
+        if not save and previous == position:
+            return
+        try:
+            listener(folder, position, save)
+        except Exception as error:
+            logger.warning("Could not store the position of '%s': %s", folder, error)
+            return
+        self._folder_reported = position
+        if save:
+            self._folder_saved_at = now
 
     def get_single_coverart(self, song_url):
         return self.catalog.get_song(song_url).get('cover_url')
@@ -267,7 +380,7 @@ class SpotifyPlayer:
     def _device_params(self):
         return {'device_id': self._device_id} if self._device_id else None
 
-    def _poll_status(self):
+    def _poll_status(self, report=True):
         with self._lock:
             if not self._active or not self.service.oauth.connected:
                 return
@@ -277,6 +390,12 @@ class SpotifyPlayer:
             if device.get('name') == self.device_name:
                 self._device_id = device.get('id')
                 self._status = self._normalize_status(playback)
+                context = (playback or {}).get('context') or {}
+                if self._folder_uri and context.get('uri') and context.get('uri') != self._folder_uri:
+                    # Playback was changed in a Spotify app: the folder is no longer playing
+                    self._detach_folder()
+                if report:
+                    self._report_folder_position()
             else:
                 self._status = self._empty_status()
             self._publish_status()

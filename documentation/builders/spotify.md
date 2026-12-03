@@ -301,6 +301,42 @@ Playing or assigning an item stores its provider and stable Spotify URI.
 Existing MPD RFID cards remain valid because provider information is optional
 on the existing commands.
 
+## Spotify Folders (`spotify.txt`)
+
+A folder in the music library that contains a `spotify.txt` plays Spotify
+content, as in Version 2. Its first line that is neither empty nor a comment
+(`#`) holds one link:
+
+```text
+https://open.spotify.com/album/4aawyAB9vmqN3uQ7FjRGTy
+```
+
+Albums, playlists, tracks and artists are supported, as `open.spotify.com`
+links or Spotify URIs (`spotify:album:…`). Old playlist URIs of the form
+`spotify:user:<name>:playlist:<id>` work as well.
+
+Spotify folders behave like local folders:
+
+- Folder cards play them, also cards imported from Version 2
+  (see [Import from Version 2](./import-v2.md)).
+- The folder options resume, shuffle, loop and single in the Web App apply.
+  With resume, the folder continues at the track and position where it
+  stopped.
+- Second swipe runs the configured action, e.g. pause and continue.
+- Next folder, previous folder and random folder include Spotify folders.
+
+Create a Spotify folder in the Web App under **Library > Folders > Web radio /
+podcast** and choose **Spotify**. The option is shown when Spotify is enabled.
+
+Differences to local folders:
+
+- Spotify reports no end of an album or playlist. A folder that has played to
+  the end resumes at its last track.
+- Resume of an artist starts at the beginning, Spotify cannot start an artist
+  at a given track.
+- If other content is started in a Spotify app, the folder no longer counts as
+  playing (no second swipe, the position is no longer stored).
+
 ## Configuration Reference
 
 ```yaml

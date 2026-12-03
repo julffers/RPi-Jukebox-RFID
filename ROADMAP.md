@@ -135,14 +135,22 @@ Leistung
 
 ## Phase 3: Spotify
 
-- [ ] Spotify-Backend auf der neuen Player-Schnittstelle
-  - Ausgangspunkt: Upstream [#2699](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2699) (Web API und librespot)
-- [ ] Ordner mit `spotify.txt` (Format aus Version 2, z. B. `spotify:playlist:…`) abspielen,
+- [x] Spotify-Backend auf der neuen Player-Schnittstelle
+  - Übernommen aus Upstream [#2699](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2699):
+    librespot als Spotify-Connect-Empfänger, Web API (PKCE, kein Client-Secret) für Bibliothek und Steuerung
+- [x] Ordner mit `spotify.txt` (Format aus Version 2, z. B. `spotify:playlist:…`) abspielen,
   damit importierte v2-Karten unverändert funktionieren
-- [ ] Spotify-Bibliothek in der Web App, Kartenzuweisung für Alben und Playlists
-- [ ] Second Swipe und Resume auch für Spotify
-- [ ] Installer-Option für Spotify
-- [ ] Prüfen: Voraussetzungen der Spotify-API (Premium-Konto, App-Registrierung) und Last auf dem Zero 2 W
+  - Auch alte Playlist-URIs (`spotify:user:…:playlist:…`) und `open.spotify.com`-Links
+  - Spotify-Ordner in der Web App anlegen (Dialog Webradio / Podcast)
+  - Nächster, vorheriger und zufälliger Ordner schließen Spotify-Ordner ein
+- [x] Spotify-Bibliothek in der Web App, Kartenzuweisung für Alben und Playlists (aus #2699)
+- [x] Second Swipe und Resume auch für Spotify-Ordner, ebenso Shuffle, Loop und Single
+  - Nebenbei behoben: Stop (Karte oder Wechsel zu Spotify) setzte die Resume-Position lokaler Ordner
+    auf den Anfang des Titels zurück
+- [x] Installer-Option für Spotify (aus #2699)
+- [ ] librespot-Binärdateien im Fork veröffentlichen (Workflow `build_librespot.yml`, Release `librespot-builds`)
+- [ ] Prüfen auf der Zielhardware: Spotify-Konto verbinden, v2-Spotify-Karten, Last auf dem Zero 2 W
+  - Voraussetzungen: Spotify Premium und eine eigene App im Spotify Developer Dashboard (Client ID)
 
 ## Phase 4: Konfiguration über die Web App
 

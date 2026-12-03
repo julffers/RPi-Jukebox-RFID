@@ -712,3 +712,67 @@ def _normalize_spotify_reference(reference):
             code='unsupported_spotify_resource',
         )
     return content_type, spotify_id, f'spotify:{content_type}:{spotify_id}'
+
+
+#: Spotify content that a folder with ``spotify.txt`` can play (as in Version 2)
+FOLDER_CONTENT_TYPES = ('album', 'playlist', 'track', 'artist')
+#: File that turns a library folder into a Spotify folder (Version 2 format)
+SPOTIFY_FOLDER_FILE = 'spotify.txt'
+
+
+def spotify_uri_from_reference(reference):
+    """Return the Spotify URI for a URI or open.spotify.com link, or None if it is not playable content
+
+    Accepts the formats found in ``spotify.txt`` files of Version 2, including the old playlist URIs
+    ``spotify:user:<user>:playlist:<id>`` and links with query parameters (``?si=...``)."""
+    if not isinstance(reference, str):
+        return None
+    reference = reference.strip()
+    if reference.startswith('spotify:'):
+        parts = reference.split(':')
+        if len(parts) == 5 and parts[1] == 'user' and parts[3] == 'playlist':
+            parts = ['spotify', 'playlist', parts[4]]
+    else:
+        parsed = urlparse(reference)
+        if parsed.scheme not in ('http', 'https') or parsed.hostname != 'open.spotify.com':
+            return None
+        parts = [part for part in parsed.path.split('/') if part]
+        if parts and parts[0].startswith('intl-'):
+            parts = parts[1:]
+        if parts and parts[0] == 'embed':
+            parts = parts[1:]
+        if len(parts) == 4 and parts[0] == 'user' and parts[2] == 'playlist':
+            parts = parts[2:]
+        parts = ['spotify', *parts]
+    if len(parts) != 3 or parts[1] not in FOLDER_CONTENT_TYPES or not parts[2].isalnum():
+        return None
+    return ':'.join(parts)
+
+
+def read_spotify_folder(folder_path):
+    """Return the Spotify URI of a library folder with a ``spotify.txt``, or None for other folders
+
+    The first line that is neither empty nor a comment is used."""
+    try:
+        entries = os.scandir(folder_path)
+    except OSError:
+        return None
+    with entries:
+        names = sorted(entry.name for entry in entries
+                       if entry.name.casefold().endswith(SPOTIFY_FOLDER_FILE) and entry.is_file())
+    for name in names:
+        try:
+            with open(os.path.join(folder_path, name), encoding='utf-8', errors='replace') as stream:
+                lines = [line.strip() for line in stream]
+        except OSError as error:
+            logger.warning("Cannot read '%s': %s", os.path.join(folder_path, name), error)
+            continue
+        for line in lines:
+            if not line or line.startswith('#'):
+                continue
+            uri = spotify_uri_from_reference(line)
+            if uri is None:
+                logger.warning("'%s' in '%s' is not a Spotify album, playlist, track or artist",
+                               line, os.path.join(folder_path, name))
+            return uri
+    return None

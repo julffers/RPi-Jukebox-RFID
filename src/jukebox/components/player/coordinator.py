@@ -1,4 +1,5 @@
 import logging
+import os
 import threading
 from typing import Any, Dict, Optional
 
@@ -8,6 +9,9 @@ from .playcontentcallback import PlayCardState, PlayContentCallbacks
 
 
 logger = logging.getLogger('jb.player')
+
+#: Name of the backend that plays library folders with a spotify.txt
+SPOTIFY_BACKEND = 'spotify'
 
 
 class PlayerCoordinator:
@@ -30,6 +34,9 @@ class PlayerCoordinator:
             self._backends[name] = backend
             if self._default_backend_name is None:
                 self._default_backend_name = name
+                if hasattr(backend, 'external_folder_player'):
+                    # Lets the folder backend hand Spotify folders over, e.g. for next and random folder
+                    backend.external_folder_player = self._play_external_folder
             if self._active_backend_name is None or make_active:
                 self._select_backend(name)
 
@@ -280,9 +287,101 @@ class PlayerCoordinator:
     def set_second_swipe_action(self, action: str):
         return self._call_default('set_second_swipe_action', action)
 
+    # Library folders with a spotify.txt (Version 2 format) are played by the Spotify backend. Their folder
+    # options and resume position are stored by the default backend together with all other folders.
+
+    def _spotify_folder_uri(self, folder):
+        """Return (is_spotify_folder, Spotify URI or None) for a library folder"""
+        from components.player import get_music_library_path
+        from jukebox.library import resolve_library_path
+        from .spotify import SPOTIFY_FOLDER_FILE, read_spotify_folder
+
+        root = get_music_library_path()
+        if not root or not folder:
+            return False, None
+        try:
+            # Symbolic links inside the library may point anywhere, but the folder must not escape it
+            path = str(resolve_library_path(os.path.expanduser(root), str(folder), allow_root=False,
+                                            resolve_symlinks=False))
+        except Exception:
+            return False, None
+        try:
+            with os.scandir(path) as entries:
+                is_spotify = any(entry.name.casefold().endswith(SPOTIFY_FOLDER_FILE) for entry in entries)
+        except OSError:
+            return False, None
+        return (True, read_spotify_folder(path)) if is_spotify else (False, None)
+
+    def _play_external_folder(self, folder, card=False):
+        """Play a folder with spotify.txt. Returns None for other folders, else whether playback started."""
+        with self._lock:
+            is_spotify, uri = self._spotify_folder_uri(folder)
+            if not is_spotify:
+                return None
+            if SPOTIFY_BACKEND not in self._backends:
+                logger.warning(f"'{folder}' is a Spotify folder, but Spotify is not enabled")
+                return False
+            if uri is None:
+                logger.error(f"'{folder}' has no valid Spotify link in spotify.txt")
+                return False
+            spotify = self._get_backend(SPOTIFY_BACKEND)
+            if (card and self._active_backend_name == SPOTIFY_BACKEND
+                    and getattr(spotify, 'current_folder', None) == folder):
+                action = self._call_default('get_second_swipe_action')
+                if action in self._SPOTIFY_SECOND_SWIPE:
+                    if self._play_card_callbacks is not None:
+                        self._play_card_callbacks.run_callbacks(folder, PlayCardState.secondSwipe)
+                    logger.debug(f"Second swipe on Spotify folder '{folder}': {action}")
+                    method = self._SPOTIFY_SECOND_SWIPE[action]
+                    if method is not None:
+                        self._call_backend(spotify, method)
+                    return True
+            if card and self._play_card_callbacks is not None:
+                self._play_card_callbacks.run_callbacks(folder, PlayCardState.firstSwipe)
+
+            options = self._call_default('get_folder_settings', folder)
+            status = self._call_default('get_folder_status', folder)
+            resume = None
+            if options.get('resume') and str(status.get('CURRENTFILENAME', '')).startswith('spotify:'):
+                try:
+                    elapsed = max(0.0, float(status.get('ELAPSED') or 0))
+                except ValueError:
+                    elapsed = 0.0
+                resume = (status['CURRENTFILENAME'], elapsed)
+            logger.info(f"Play Spotify folder '{folder}': {uri}")
+            self._select_backend(SPOTIFY_BACKEND)
+            self._call_default('attach_external_folder', folder)
+            spotify.folder_position_listener = self._store_folder_position
+            spotify.play_folder_uri(folder, uri, shuffle=options.get('shuffle', False),
+                                    loop=options.get('loop', False), single=options.get('single', False),
+                                    resume=resume)
+            return True
+
+    #: Second swipe actions on a Spotify folder: action -> Spotify backend method.
+    #: 'none' (restart, with resume if enabled) and 'custom' start the folder again like a first swipe.
+    _SPOTIFY_SECOND_SWIPE = {
+        'toggle': 'toggle',
+        'play': 'play',
+        'skip': 'next',
+        'rewind': 'restart_folder',
+        'replay': 'replay',
+        'replay_if_stopped': 'replay_if_stopped',
+        # Ignore the card while its folder is playing
+        'nothing': None,
+    }
+
+    def _store_folder_position(self, folder, position, save):
+        # Called from the Spotify status poll thread. The default backend locks its status itself,
+        # the coordinator lock is not needed (and may be held while Spotify answers a request).
+        self._call_backend(self._get_backend(self._get_default_backend_name()),
+                           'store_folder_position', folder, position, save)
+
     @plugs.tag
     def play_card(self, folder: str, recursive: bool = False):
         with self._lock:
+            handled = self._play_external_folder(folder, card=True)
+            if handled is not None:
+                return handled
             backend = self._content_backend()
             is_second_swipe = self._call_backend(backend, 'is_second_swipe', folder)
             if is_second_swipe:
@@ -324,6 +423,9 @@ class PlayerCoordinator:
     @plugs.tag
     def play_folder(self, folder: str, recursive: bool = False) -> None:
         with self._lock:
+            handled = self._play_external_folder(folder)
+            if handled is not None:
+                return handled
             backend = self._content_backend()
             return self._call_backend(backend, 'play_folder', folder, recursive)
 

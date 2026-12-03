@@ -219,6 +219,10 @@ class PlayerMPD:
         self.connect()
         logger.info(f"Connected to MPD Version: {self.mpd_client.mpd_version}")
 
+        #: Called with a folder before MPD plays it. Returns True or False if another player plays the folder,
+        #: None if MPD shall play it. Set by the player coordinator.
+        self.external_folder_player = None
+
         self.current_folder_status = {}
         if not self.music_player_status:
             self.music_player_status['player_status'] = {}
@@ -397,10 +401,16 @@ class PlayerMPD:
     def _remember_position(self, status, current_song):
         """Store the current song and position in the status of the playing folder (for resume)"""
         folder_status = self.current_folder_status
+        state = status.get('state', 'stop')
+        if state == 'stop' and folder_status.get('CURRENTFILENAME') == current_song['file']:
+            # MPD reports no elapsed time when stopped. Keep the last position of the song, so a stop card
+            # (or switching to another player) does not lose the resume position, as in Version 2.
+            elapsed = folder_status.get('ELAPSED', '0.0')
+        else:
+            elapsed = status.get('elapsed', '0.0')
         folder_status['CURRENTFILENAME'] = current_song['file']
         folder_status['CURRENTSONGPOS'] = current_song.get('pos', status.get('song', '0'))
-        # MPD reports no elapsed time when stopped: the next play starts at the beginning of the song
-        folder_status['ELAPSED'] = status.get('elapsed', '0.0')
+        folder_status['ELAPSED'] = elapsed
         folder_status['PLAYSTATUS'] = status.get('state', 'stop')
         player_status = self.music_player_status['player_status']
         player_status['CURRENTSONGPOS'] = folder_status['CURRENTSONGPOS']
@@ -420,6 +430,41 @@ class PlayerMPD:
         """Something other than a folder is queued: stop tracking the last folder (status and second swipe)"""
         self.music_player_status['player_status']['last_played_folder'] = ''
         self.current_folder_status = {}
+
+    # Folder status of folders that another player plays (folders with spotify.txt). The status of all
+    # folders is kept in one file, so the folder settings in the Web App apply to them as well.
+
+    def attach_external_folder(self, folder: str):
+        """Another player plays ``folder`` now
+
+        It becomes the last played folder for next, previous and random folder. Second swipe and resume
+        of the folder are handled by the other player, see :func:`store_folder_position`."""
+        with self.mpd_lock:
+            player_status = self.music_player_status['player_status']
+            player_status['last_played_folder'] = folder
+            player_status['last_played_recursive'] = False
+            # Not linked to the stored status: the MPD queue no longer belongs to a folder
+            self.current_folder_status = {}
+
+    def get_folder_status(self, folder: str) -> dict:
+        """Return a copy of the stored status of a folder (options and resume position)"""
+        with self.mpd_lock:
+            return dict(self.music_player_status['audio_folder_status'].get(folder, {}))
+
+    def store_folder_position(self, folder: str, position: dict, save: bool = True):
+        """Store the resume position of a folder that another player plays
+
+        :param position: {'file': ..., 'elapsed': seconds, 'state': 'play' | 'pause' | 'stop'}
+        :param save: Also write the status file
+        """
+        with self.mpd_lock:
+            folder_status = self.music_player_status['audio_folder_status'].setdefault(folder, {})
+            folder_status['CURRENTFILENAME'] = str(position.get('file') or '')
+            folder_status['ELAPSED'] = str(position.get('elapsed', '0.0'))
+            folder_status['PLAYSTATUS'] = str(position.get('state', 'stop'))
+            folder_status.setdefault('CURRENTSONGPOS', '0')
+            if save:
+                self.music_player_status.save_to_json()
 
     # MPD can play absolute paths but can find songs in its database only by relative path
     # This function aims to prepare the song_url accordingly
@@ -766,6 +811,12 @@ class PlayerMPD:
         :param recursive: Add folder recursively
         :return: False if the folder has nothing to play (the queue is kept)
         """
+        external_folder_player = getattr(self, 'external_folder_player', None)
+        if external_folder_player is not None:
+            # Folders that another player plays (spotify.txt), also for next, previous and random folder
+            handled = external_folder_player(folder)
+            if handled is not None:
+                return handled
         logger.info(f"Play folder: '{folder}'")
         # Build the playlist before touching the queue and outside the MPD lock: it may fetch podcast feeds
         # over the network, and the status poll needs the lock meanwhile.

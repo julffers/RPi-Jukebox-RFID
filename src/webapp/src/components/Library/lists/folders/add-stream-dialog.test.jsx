@@ -7,13 +7,17 @@ import {
   deleteLibraryEntries,
   uploadLibraryFile,
 } from '../../../../utils/library-api';
-import AddStreamDialog, { parseUrls } from './add-stream-dialog';
+import { getSpotifyStatus } from '../../../../utils/spotify-api';
+import AddStreamDialog, { isSpotifyLink, parseUrls } from './add-stream-dialog';
 
 vi.mock('../../../../utils/library-api', () => ({
   createLibraryFolder: vi.fn(),
   deleteLibraryEntries: vi.fn(),
   translateLibraryError: (t, error) => error.message,
   uploadLibraryFile: vi.fn(),
+}));
+vi.mock('../../../../utils/spotify-api', () => ({
+  getSpotifyStatus: vi.fn(),
 }));
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: key => key }),
@@ -23,6 +27,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   createLibraryFolder.mockResolvedValue({ path: 'Radio/Kinderradio' });
   uploadLibraryFile.mockResolvedValue({ path: 'Radio/Kinderradio/livestream.txt' });
+  getSpotifyStatus.mockResolvedValue({ enabled: false });
 });
 
 const fillIn = async (user, { kind, name, urls }) => {
@@ -85,4 +90,48 @@ test('parseUrls accepts one address per line', () => {
     'https://a.example/x',
     'https://b.example/y',
   ]);
+});
+
+test('offers Spotify folders only when Spotify is enabled', async () => {
+  render(<AddStreamDialog folder="./" onClose={vi.fn()} onCreated={vi.fn()} open />);
+  await waitFor(() => expect(getSpotifyStatus).toHaveBeenCalled());
+  expect(screen.queryByRole('radio', { name: 'library.folders.streams.spotify' })).toBeNull();
+});
+
+test('a Spotify link is stored as spotify.txt like in Version 2', async () => {
+  getSpotifyStatus.mockResolvedValue({ enabled: true });
+  const user = userEvent.setup();
+  const onCreated = vi.fn();
+  render(<AddStreamDialog folder="./" onClose={vi.fn()} onCreated={onCreated} open />);
+
+  await screen.findByRole('radio', { name: 'library.folders.streams.spotify' });
+  await fillIn(user, {
+    kind: 'spotify',
+    name: 'Bibi',
+    urls: 'https://open.spotify.com/album/4aawyAB9vmqN3uQ7FjRGTy?si=x',
+  });
+
+  await waitFor(() => expect(onCreated).toHaveBeenCalled());
+  const { file } = uploadLibraryFile.mock.calls[0][0];
+  expect(file.name).toBe('spotify.txt');
+  expect(await file.text()).toBe('https://open.spotify.com/album/4aawyAB9vmqN3uQ7FjRGTy?si=x\n');
+});
+
+test('rejects Spotify links of unsupported content', async () => {
+  getSpotifyStatus.mockResolvedValue({ enabled: true });
+  const user = userEvent.setup();
+  render(<AddStreamDialog folder="./" onClose={vi.fn()} onCreated={vi.fn()} open />);
+
+  await screen.findByRole('radio', { name: 'library.folders.streams.spotify' });
+  await fillIn(user, { kind: 'spotify', name: 'Show', urls: 'https://open.spotify.com/show/abc' });
+
+  expect(await screen.findByText('library.folders.streams.invalid-spotify')).toBeTruthy();
+  expect(createLibraryFolder).not.toHaveBeenCalled();
+});
+
+test('recognizes Spotify links and URIs', () => {
+  expect(isSpotifyLink('spotify:playlist:37i9dQZF1DX0XUsuxWHRQd')).toBe(true);
+  expect(isSpotifyLink('https://open.spotify.com/intl-de/artist/0OdUWJ0sBjDrqHygGUXeCF')).toBe(true);
+  expect(isSpotifyLink('https://open.spotify.com/episode/abc')).toBe(false);
+  expect(isSpotifyLink('https://example.com/album/abc')).toBe(false);
 });

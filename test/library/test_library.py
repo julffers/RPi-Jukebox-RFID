@@ -50,6 +50,7 @@ def test_cancelled_upload_removes_temporary_and_reserved_files(music_library):
     'playlist.m3u8',
     'station.livestream.txt',
     'show.podcast.txt',
+    'spotify.txt',
     'cover.webp',
 ])
 def test_supported_library_file_types_are_accepted(music_library, name):
@@ -91,6 +92,7 @@ def test_list_entries_includes_manageable_files_and_skips_external_symlinks(musi
     (root / 'track.mp3').touch()
     (root / 'cover.jpg').touch()
     (root / 'station.livestream.txt').touch()
+    (root / 'spotify.txt').touch()
     (root / 'notes.pdf').touch()
     (root / '.phoniebox-upload-part').touch()
     outside = tmp_path / 'outside'
@@ -101,6 +103,7 @@ def test_list_entries_includes_manageable_files_and_skips_external_symlinks(musi
         {'name': 'Album', 'relpath': 'Album', 'type': 'directory'},
         {'name': 'cover.jpg', 'relpath': 'cover.jpg', 'type': 'image'},
         {'name': 'notes.pdf', 'relpath': 'notes.pdf', 'type': 'other'},
+        {'name': 'spotify.txt', 'relpath': 'spotify.txt', 'type': 'spotify'},
         {
             'name': 'station.livestream.txt',
             'relpath': 'station.livestream.txt',

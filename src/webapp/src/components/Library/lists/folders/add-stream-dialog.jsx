@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -20,12 +20,19 @@ import {
   translateLibraryError,
   uploadLibraryFile,
 } from '../../../../utils/library-api';
+import { getSpotifyStatus } from '../../../../utils/spotify-api';
 
 // File names the playlist generator decodes, same as in Version 2
 export const STREAM_FILES = {
   stream: 'livestream.txt',
   podcast: 'podcast.txt',
+  spotify: 'spotify.txt',
 };
+
+// Album, playlist, track or artist as link or URI, like spotify.txt in Version 2
+const SPOTIFY_LINK = /^(spotify:(album|playlist|track|artist):[A-Za-z0-9]+|https:\/\/open\.spotify\.com\/(intl-[a-z-]+\/)?(album|playlist|track|artist)\/[A-Za-z0-9]+(\?\S*)?)$/;
+
+export const isSpotifyLink = (value) => SPOTIFY_LINK.test(value);
 
 export const parseUrls = (text) => text
   .split(/\s+/)
@@ -54,6 +61,23 @@ const AddStreamDialog = ({
   const [urls, setUrls] = useState('');
   const [error, setError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [spotifyEnabled, setSpotifyEnabled] = useState(false);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    let isCurrent = true;
+    // Spotify folders are offered only when Spotify is enabled on this Phoniebox
+    getSpotifyStatus()
+      .then((status) => {
+        if (isCurrent) setSpotifyEnabled(Boolean(status?.enabled));
+      })
+      .catch(() => {
+        if (isCurrent) setSpotifyEnabled(false);
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, [open]);
 
   const reset = () => {
     setKind('stream');
@@ -73,7 +97,13 @@ const AddStreamDialog = ({
     const trimmedName = name.trim();
     const urlList = parseUrls(urls);
     if (!trimmedName || urlList.length === 0) return;
-    if (!urlList.every(isWebUrl)) {
+    if (kind === 'spotify') {
+      if (urlList.length !== 1 || !isSpotifyLink(urlList[0])) {
+        setError(t('library.folders.streams.invalid-spotify'));
+        return;
+      }
+    }
+    else if (!urlList.every(isWebUrl)) {
       setError(t('library.folders.streams.invalid-url'));
       return;
     }
@@ -137,6 +167,15 @@ const AddStreamDialog = ({
               sx={{ minHeight: 44 }}
               value="podcast"
             />
+            {spotifyEnabled &&
+              <FormControlLabel
+                control={<Radio />}
+                disabled={isSaving}
+                label={t('library.folders.streams.spotify')}
+                sx={{ minHeight: 44 }}
+                value="spotify"
+              />
+            }
           </RadioGroup>
           <TextField
             autoFocus

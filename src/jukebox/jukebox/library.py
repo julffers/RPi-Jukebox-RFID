@@ -30,7 +30,8 @@ AUDIO_EXTENSIONS = frozenset({
 })
 PLAYLIST_EXTENSIONS = frozenset({'.m3u', '.m3u8', '.pls'})
 COVER_EXTENSIONS = frozenset({'.gif', '.jpeg', '.jpg', '.png', '.webp'})
-TEXT_FILE_ENDINGS = ('livestream.txt', 'podcast.txt')
+# Content files as in Version 2. spotify.txt folders are played by the Spotify backend.
+TEXT_FILE_ENDINGS = ('livestream.txt', 'podcast.txt', 'spotify.txt')
 SUPPORTED_EXTENSIONS = AUDIO_EXTENSIONS | PLAYLIST_EXTENSIONS | COVER_EXTENSIONS
 
 
@@ -122,6 +123,8 @@ def _entry_type(name):
         return 'stream'
     if lower_name.endswith('podcast.txt'):
         return 'podcast'
+    if lower_name.endswith('spotify.txt'):
+        return 'spotify'
     if suffix in AUDIO_EXTENSIONS:
         return 'file'
     if suffix in PLAYLIST_EXTENSIONS:

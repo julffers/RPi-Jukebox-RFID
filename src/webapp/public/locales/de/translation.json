@@ -249,7 +249,10 @@
         "url-help-stream": "Adresse des Streams, z. B. https://example.com/stream.mp3. Mehrere Adressen: eine pro Zeile.",
         "url-help-podcast": "Adresse des Podcast-Feeds (RSS). Mehrere Feeds: einer pro Zeile.",
         "invalid-url": "Bitte Webadressen angeben, die mit http:// oder https:// beginnen.",
-        "create": "Hinzufügen"
+        "create": "Hinzufügen",
+        "spotify": "Spotify",
+        "url-help-spotify": "Spotify-Link eines Albums, einer Playlist, eines Titels oder Künstlers, z. B. https://open.spotify.com/album/… Ordneroptionen wie Resume und Shuffle gelten auch hier.",
+        "invalid-spotify": "Bitte genau einen Spotify-Link (open.spotify.com oder spotify:…) eines Albums, einer Playlist, eines Titels oder Künstlers angeben."
       }
     },
     "spotify": {

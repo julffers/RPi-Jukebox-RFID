@@ -154,7 +154,19 @@ def test_stop_by_user_keeps_the_song(backend):
 
     poll(backend, {'state': 'stop', 'song': '1'}, {'file': 'Stories/02.mp3', 'pos': '1'})
 
+    # The position is kept for resume, as in Version 2 (MPD reports no elapsed time when stopped)
     assert folder_status(backend)['CURRENTFILENAME'] == 'Stories/02.mp3'
+    assert folder_status(backend)['ELAPSED'] == '5.0'
+    assert folder_status(backend)['PLAYSTATUS'] == 'stop'
+
+
+def test_stopped_on_another_song_starts_it_at_the_beginning(backend):
+    backend.play_folder('Stories')
+    poll(backend, {'state': 'play', 'song': '1', 'elapsed': '5.0'}, {'file': 'Stories/02.mp3', 'pos': '1'})
+
+    poll(backend, {'state': 'stop', 'song': '2'}, {'file': 'Stories/03.mp3', 'pos': '2'})
+
+    assert folder_status(backend)['CURRENTFILENAME'] == 'Stories/03.mp3'
     assert folder_status(backend)['ELAPSED'] == '0.0'
 
 
