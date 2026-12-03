@@ -17,6 +17,8 @@ install() {
       if [[ "$ENABLE_WEBAPP" == "true" ]]; then
           _configure_webapp_bundle_download
       fi
+      # Validates the Spotify options (no prompt in non-interactive mode)
+      _option_spotify
   fi
   clear_c
   show_slow_hardware_message

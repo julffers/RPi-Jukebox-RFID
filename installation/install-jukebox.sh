@@ -198,6 +198,10 @@ _validate_noninteractive_config() {
         print_lc "or disable the reader setup with ENABLE_RFID_READER=false."
         exit 1
     fi
+    if [[ "${SETUP_SPOTIFY:-false}" == true && -z "${SPOTIFY_CLIENT_ID:-}" ]]; then
+        print_lc "ERROR: SETUP_SPOTIFY=true requires SPOTIFY_CLIENT_ID (client ID of your Spotify developer app)."
+        exit 1
+    fi
     # The dependency-handling mode must not prompt in non-interactive mode,
     # so 'query' is not allowed (it would block on a read prompt).
     if [[ -n "${RFID_READER_DEPS:-}" && "${RFID_READER_DEPS}" != "auto" && "${RFID_READER_DEPS}" != "no" ]]; then

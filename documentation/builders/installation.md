@@ -80,7 +80,7 @@ cd; bash <(wget -qO- https://raw.githubusercontent.com/julffers/RPi-Jukebox-RFID
 Or **non-interactively** — all options come from a config file:
 
 ```bash
-cd; bash <(wget -qO- https://raw.githubusercontent.com/MiczFlor/RPi-Jukebox-RFID/future3/main/installation/install-jukebox.sh) --config "$HOME/install_config.env"
+cd; bash <(wget -qO- https://raw.githubusercontent.com/julffers/RPi-Jukebox-RFID/future3/main/installation/install-jukebox.sh) --config "$HOME/install_config.env"
 ```
 
 ### Pre-Release
@@ -96,7 +96,7 @@ cd; GIT_BRANCH='future3/develop' bash <(wget -qO- https://raw.githubusercontent.
 Or **non-interactively** — the branch is supplied as an environment variable alongside the config file:
 
 ```bash
-cd; GIT_BRANCH='future3/develop' bash <(wget -qO- https://raw.githubusercontent.com/MiczFlor/RPi-Jukebox-RFID/future3/develop/installation/install-jukebox.sh) --config "$HOME/install_config.env"
+cd; GIT_BRANCH='future3/develop' bash <(wget -qO- https://raw.githubusercontent.com/julffers/RPi-Jukebox-RFID/future3/develop/installation/install-jukebox.sh) --config "$HOME/install_config.env"
 ```
 
 ### Development
@@ -116,7 +116,7 @@ cd; GIT_USER='your-github-user' GIT_BRANCH='feature/my-change' bash <(wget -qO- 
 Or **non-interactively** — the branch and fork variables work in both modes:
 
 ```bash
-cd; GIT_USER='your-github-user' GIT_BRANCH='feature/my-change' bash <(wget -qO- https://raw.githubusercontent.com/MiczFlor/RPi-Jukebox-RFID/future3/develop/installation/install-jukebox.sh) --config "$HOME/install_config.env"
+cd; GIT_USER='your-github-user' GIT_BRANCH='feature/my-change' bash <(wget -qO- https://raw.githubusercontent.com/julffers/RPi-Jukebox-RFID/future3/develop/installation/install-jukebox.sh) --config "$HOME/install_config.env"
 ```
 
 The installer uses HTTPS and fetches only the selected branch with shallow history. Set `GIT_USE_SSH=true` to opt in to SSH access. The installed checkout remains a normal tracking branch, so `git pull` works as usual.
@@ -152,10 +152,9 @@ The config file is a simple `KEY=VALUE` file — no YAML parser is needed on the
 ```bash
 cd
 cat > install_config.env <<'EOF'
-GIT_USER=MiczFlor
+GIT_USER=julffers
 GIT_BRANCH=future3/main
 ENABLE_STATIC_IP=false
-DISABLE_IPv6=true
 ENABLE_AUTOHOTSPOT=false
 DISABLE_BLUETOOTH=true
 DISABLE_ONBOARD_AUDIO=true
@@ -172,14 +171,37 @@ EOF
 Run the installer with the config file (`--config` implies non-interactive mode):
 
 ```bash
-cd; bash <(wget -qO- https://raw.githubusercontent.com/MiczFlor/RPi-Jukebox-RFID/future3/main/installation/install-jukebox.sh) --config "$HOME/install_config.env"
+cd; bash <(wget -qO- https://raw.githubusercontent.com/julffers/RPi-Jukebox-RFID/future3/main/installation/install-jukebox.sh) --config "$HOME/install_config.env"
 ```
 
 Alternatively, pass the options as environment variables and enable non-interactive mode with the `--non-interactive` flag:
 
 ```bash
-cd; NON_INTERACTIVE=true ENABLE_RFID_READER=false bash <(wget -qO- https://raw.githubusercontent.com/MiczFlor/RPi-Jukebox-RFID/future3/main/installation/install-jukebox.sh)
+cd; NON_INTERACTIVE=true ENABLE_RFID_READER=false bash <(wget -qO- https://raw.githubusercontent.com/julffers/RPi-Jukebox-RFID/future3/main/installation/install-jukebox.sh)
 ```
+
+#### Example: Pi Zero 2 W with USB card reader, USB sound card and Spotify
+
+A typical box with a USB RFID reader that works like a keyboard (e.g. EM4100), a USB sound card and Spotify:
+
+```bash
+cd
+cat > install_config.env <<'EOF'
+GIT_USER=julffers
+GIT_BRANCH=future3/main
+ENABLE_STATIC_IP=false
+DISABLE_BLUETOOTH=true
+DISABLE_ONBOARD_AUDIO=true
+SETUP_SPOTIFY=true
+SPOTIFY_CLIENT_ID=0123456789abcdef0123456789abcdef
+SPOTIFY_DEVICE_NAME=Phoniebox
+ENABLE_RFID_READER=true
+RFID_READER_MODULE=generic_usb
+ENABLE_WEBAPP=true
+EOF
+```
+
+With exactly one USB reader connected, `generic_usb` finds it automatically. Replace the client ID with the one of your own Spotify developer app.
 
 #### RFID reader with configuration values
 
@@ -192,7 +214,7 @@ For example, a USB NFC reader (`generic_nfcpy`) identified by the vendor/product
 ```bash
 cd
 cat > install_config.env <<'EOF'
-GIT_USER=MiczFlor
+GIT_USER=julffers
 GIT_BRANCH=future3/main
 ENABLE_RFID_READER=true
 RFID_READER_MODULE=generic_nfcpy
@@ -203,7 +225,7 @@ ENABLE_KIOSK_MODE=false
 EXISTING_INSTALL_ACTION=backup
 EOF
 
-cd; bash <(wget -qO- https://raw.githubusercontent.com/MiczFlor/RPi-Jukebox-RFID/future3/main/installation/install-jukebox.sh) --config "$HOME/install_config.env"
+cd; bash <(wget -qO- https://raw.githubusercontent.com/julffers/RPi-Jukebox-RFID/future3/main/installation/install-jukebox.sh) --config "$HOME/install_config.env"
 ```
 
 This writes the following reader configuration to `shared/settings/rfid.yaml`:
@@ -260,11 +282,10 @@ Every option below is a plain shell variable. Values set via the config file or 
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `GIT_USER` | `MiczFlor` | GitHub user/organisation the source is downloaded from |
+| `GIT_USER` | `julffers` | GitHub user/organisation the source is downloaded from |
 | `GIT_BRANCH` | `future3/main` | Branch to install |
 | `GIT_USE_SSH` | `false` | Use SSH instead of HTTPS to fetch the source |
 | `ENABLE_STATIC_IP` | `true` | Configure a static IP address |
-| `DISABLE_IPv6` | `true` | Disable IPv6 |
 | `ENABLE_AUTOHOTSPOT` | `false` | Enable the WiFi autohotspot fallback service |
 | `AUTOHOTSPOT_PROFILE` | `Phoniebox_Hotspot` | Autohotspot profile name |
 | `AUTOHOTSPOT_SSID` | profile name | Autohotspot SSID |
@@ -276,6 +297,11 @@ Every option below is a plain shell variable. Values set via the config file or 
 | `DISABLE_BOOT_LOGS_PRINT` | `true` | Disable boot log output |
 | `SETUP_MPD` | `true` | Set up MPD (Music Player Daemon) |
 | `ENABLE_MPD_OVERWRITE_INSTALL` | `true` | Overwrite an existing MPD configuration |
+| `SETUP_SPOTIFY` | `false` | Install Spotify support (librespot). Not available on ARMv6 models |
+| `SPOTIFY_CLIENT_ID` | – | Client ID of your Spotify developer app (required when `SETUP_SPOTIFY=true`) |
+| `SPOTIFY_REDIRECT_URI` | `http://127.0.0.1:3000/api/v1/spotify/oauth/callback` | Redirect URI registered in the developer app, see [Spotify](spotify.md#physical-phoniebox-setup) |
+| `SPOTIFY_DEVICE_NAME` | `Phoniebox` | Name of the Spotify Connect device (letters, digits, space, `.`, `_`, `-`) |
+| `LIBRESPOT_ALLOW_SOURCE_BUILD` | `false` | Build librespot from source when no prebuilt binary is available (slow) |
 | `UPDATE_RASPI_OS` | `false` | Run `apt-get full-upgrade` and `autoremove` |
 | `ENABLE_RFID_READER` | `true` | Set up an RFID reader |
 | `RFID_READER_MODULE` | – | Reader module, e.g. `pn532_i2c_py532`, `mfrc522_i2c`, `rc522_spi`, `rdm6300_serial`, `generic_usb`, `generic_nfcpy` (required when `ENABLE_RFID_READER=true`) |

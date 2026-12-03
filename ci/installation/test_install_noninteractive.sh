@@ -28,14 +28,12 @@ fail() {
 
 # --- 01_default_config.sh must NOT overwrite pre-set values ---
 ENABLE_STATIC_IP="false"
-DISABLE_IPv6="false"
 ENABLE_SAMBA="true"
 ENABLE_RFID_READER="false"
 ENABLE_WEBAPP="false"
 DISABLE_BLUETOOTH="false"
 source "${REPOSITORY_ROOT}/installation/includes/01_default_config.sh"
 [[ "${ENABLE_STATIC_IP}" == "false" ]]
-[[ "${DISABLE_IPv6}" == "false" ]]
 [[ "${ENABLE_SAMBA}" == "true" ]]
 [[ "${ENABLE_RFID_READER}" == "false" ]]
 [[ "${ENABLE_WEBAPP}" == "false" ]]
@@ -181,6 +179,17 @@ fi
 unset RFID_READER_DEPS
 _validate_noninteractive_config
 
+# Spotify needs the client ID of the user's developer app
+SETUP_SPOTIFY=true
+SPOTIFY_CLIENT_ID=""
+if ( _validate_noninteractive_config ) >/dev/null 2>&1; then
+    fail "SETUP_SPOTIFY=true without SPOTIFY_CLIENT_ID was accepted"
+fi
+SPOTIFY_CLIENT_ID="0123456789abcdef"
+_validate_noninteractive_config
+SETUP_SPOTIFY=false
+SPOTIFY_CLIENT_ID=""
+
 # Interactive mode is not affected by the non-interactive validation
 unset ENABLE_RFID_READER RFID_READER_MODULE
 NON_INTERACTIVE=false
@@ -293,6 +302,7 @@ set_raspi_config() { :; }
 init_git_repo_from_tardir() { :; }
 setup_jukebox_core() { :; }
 setup_mpd() { :; }
+setup_spotify() { :; }
 setup_samba() { :; }
 setup_jukebox_webapp() { :; }
 setup_kiosk_mode() { :; }
@@ -326,5 +336,27 @@ CALLED=()
 NON_INTERACTIVE=false
 install
 [[ " ${CALLED[*]} " == *" customize_options "* ]] || fail "customize_options was not called in interactive mode"
+
+# install() validates the Spotify options in non-interactive mode
+NON_INTERACTIVE=true
+get_architecture() { echo "arm64"; }
+exit_on_error() { echo "$*" >&2; exit 1; }
+SETUP_SPOTIFY=true
+SPOTIFY_CLIENT_ID="0123456789abcdef"
+SPOTIFY_REDIRECT_URI=""
+SPOTIFY_DEVICE_NAME="Phoniebox"
+install
+[[ "${SPOTIFY_REDIRECT_URI}" == "${SPOTIFY_DEFAULT_REDIRECT_URI}" ]] \
+    || fail "the default Spotify redirect URI was not applied"
+SPOTIFY_DEVICE_NAME='Box;rm'
+if ( install ) >/dev/null 2>&1; then
+    fail "an invalid SPOTIFY_DEVICE_NAME was accepted"
+fi
+SPOTIFY_DEVICE_NAME="Phoniebox"
+get_architecture() { echo "armv6"; }
+install
+[[ "${SETUP_SPOTIFY}" == "false" ]] || fail "Spotify was not disabled on ARMv6"
+unset -f get_architecture exit_on_error
+SETUP_SPOTIFY=false
 
 echo "Non-interactive config tests passed"
