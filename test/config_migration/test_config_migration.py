@@ -43,8 +43,8 @@ def test_3_6_migration_steps(defaults):
     cm.migrate_jukebox_data(data, defaults)
     assert data['modules']['named']['player'] == 'player.plugin'
     assert data['api']['port'] == 5556
-    assert 'websocket_port' not in data['rpc']
-    assert 'websocket_port' not in data['publishing']
+    assert 'rpc' not in data
+    assert 'publishing' not in data
     assert 'volume_fade_out' not in data['timers']
     assert data['timers']['volume_fadeout']['default_timeout_sec'] == 600
     assert data['players']['spotify']['enabled'] is False
@@ -75,6 +75,17 @@ def test_existing_new_keys_are_not_overwritten(defaults):
     cm.migrate_jukebox_data(data, defaults)
     assert data['api'] == {'bind_address': '0.0.0.0', 'port': 8000}
     assert data['players']['spotify'] == {'enabled': True, 'client_id': 'abc'}
+
+
+def test_zeromq_settings_of_version_2_are_removed(defaults):
+    data = plain(defaults)
+    data['config_version'] = 2
+    data['rpc'] = {'bind_address': '127.0.0.1', 'tcp_port': 5555}
+    data['publishing'] = {'bind_address': '127.0.0.1', 'tcp_port': 5558, 'custom': 1}
+    cm.migrate_jukebox_data(data, defaults)
+    assert 'rpc' not in data
+    assert data['publishing'] == {'custom': 1}
+    assert data['config_version'] == 3
 
 
 def test_migration_works_without_defaults():

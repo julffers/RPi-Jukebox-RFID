@@ -107,7 +107,7 @@ check_kept_data() {
         || fail "${run}: the audio files were not kept"
     grep -q "^'1234'" "${SETTINGS_PATH}/cards.yaml" || fail "${run}: the card database was not kept"
     grep -q "^  box_name: CI Box" "${SETTINGS_PATH}/jukebox.yaml" || fail "${run}: the settings were not kept"
-    grep -q "^config_version: 2" "${SETTINGS_PATH}/jukebox.yaml" || fail "${run}: the settings were not migrated"
+    grep -q "^config_version: 3" "${SETTINGS_PATH}/jukebox.yaml" || fail "${run}: the settings were not migrated"
     grep -q "^    player: player.plugin" "${SETTINGS_PATH}/jukebox.yaml" || fail "${run}: the player module was not migrated"
     [[ -d "${INSTALLATION_PATH}/.venv" ]] || fail "${run}: no Python environment"
     [[ -f "${SETTINGS_PATH}/install_options.env" ]] || fail "${run}: the installation options were not saved"

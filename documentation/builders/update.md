@@ -99,7 +99,8 @@ Changes from Version 3.6 to 3.7:
 | `publishing.websocket_port` | removed |
 | `timers.volume_fade_out` | `timers.volume_fadeout.default_timeout_sec` |
 | `loggers.jb.pulse.event` (`logger.yaml`) | `loggers.jb.audio.event` |
-| – | `players.spotify`, `logging.debug`, `jingle.play_startup_sound`, `jingle.play_shutdown_sound`, `playermpd.mpd_timeout`, `rpc.bind_address`, `publishing.bind_address` |
+| – | `players.spotify`, `logging.debug`, `jingle.play_startup_sound`, `jingle.play_shutdown_sound`, `playermpd.mpd_timeout` |
+| `rpc.tcp_port`, `publishing.tcp_port` | removed with ZeroMQ, clients use the HTTP API on `api.port` |
 
 ### Undo an update
 

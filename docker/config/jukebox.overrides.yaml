@@ -2,10 +2,6 @@ playermpd:
   host: mpd
 api:
   bind_address: 0.0.0.0
-rpc:
-  bind_address: 0.0.0.0
-publishing:
-  bind_address: 0.0.0.0
 host:
   publish_temperature:
     # Docker does not expose the Raspberry Pi thermal sensor sysfs.

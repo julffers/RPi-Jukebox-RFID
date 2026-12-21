@@ -89,6 +89,9 @@ Web-App-Fehler
 Sicherheit
 
 - [x] ZeroMQ-RPC und -Publisher nur noch an `localhost` binden (Standard), extern per Konfiguration
+  - Überholt: ZeroMQ ist entfernt (Upstream [#2725](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2725)),
+    alle Clients nutzen die HTTP-API auf Port 5556
+  - Mit Passwort weisen sich die Kommandozeilen-Werkzeuge mit `shared/settings/api_token` aus
 - [x] Rechte der Musikbibliothek beim Start nur noch ändern, wo sie abweichen (weniger SD-Schreibzugriffe)
   - Entscheidung: gemeinsame Schreibrechte bleiben, weil Jukebox, MPD und Samba unter demselben Benutzer laufen
 - [x] Konsolen-Logging im Dienstbetrieb auf `WARNING`

@@ -2,7 +2,7 @@
 # Always use relative path from folder `src/jukebox` (`../../`), but do not use relative paths with `~/`.
 # Sole (!) exception is in playermpd.mpd_conf
 # Version of this file for the automatic migration on update. Do not change
-config_version: 2
+config_version: 3
 system:
   box_name: Jukebox
 modules:
@@ -114,19 +114,10 @@ players:
     device_name: Phoniebox
     token_file: ../../shared/settings/spotify_tokens.json
     library_file: ../../shared/settings/spotify_library.json
-rpc:
-  # ZeroMQ RPC for native clients (e.g. run_rpc_tool.py). There is no authentication:
-  # keep 127.0.0.1 unless you trust every device in your network. Use 0.0.0.0 for all interfaces.
-  bind_address: 127.0.0.1
-  tcp_port: 5555
 api:
+  # HTTP RPC (/api/v1/rpc) and WebSocket events (/api/v1/events) for the Web App and other clients
   bind_address: 127.0.0.1
   port: 5556
-publishing:
-  # ZeroMQ event publishing for native clients. Same security note as for rpc.bind_address
-  bind_address: 127.0.0.1
-  # Setting the port number to 0 disables external TCP publishing
-  tcp_port: 5558
 rfid:
   reader_config: ../../shared/settings/rfid.yaml
   card_database: ../../shared/settings/cards.yaml

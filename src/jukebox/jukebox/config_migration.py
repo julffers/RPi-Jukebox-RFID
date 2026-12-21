@@ -33,7 +33,7 @@ import jukebox.cfghandler
 logger = logging.getLogger('jb.config_migration')
 
 #: Version of the ``jukebox.yaml`` schema of this release
-CURRENT_VERSION = 2
+CURRENT_VERSION = 3
 
 _script_path = os.path.dirname(os.path.realpath(__file__))
 DEFAULT_SETTINGS_DIR = os.path.abspath(os.path.join(_script_path, '../../../resources/default-settings'))
@@ -168,10 +168,6 @@ def _jukebox_v1_to_v2(data, defaults, changes: List[str]) -> None:
     _remove(data, ('rpc', 'websocket_port'), changes, 'replaced by api.port')
     _remove(data, ('publishing', 'websocket_port'), changes, 'websocket publishing was removed')
 
-    # ZeroMQ ports listen only locally by default
-    _add_default(data, defaults, ('rpc', 'bind_address'), changes, fallback='127.0.0.1')
-    _add_default(data, defaults, ('publishing', 'bind_address'), changes, fallback='127.0.0.1')
-
     # Fade-out timer works with a single timeout now
     _remove(data, ('timers', 'volume_fade_out'), changes, 'replaced by timers.volume_fadeout')
     _add_default(data, defaults, ('timers', 'volume_fadeout'), changes)
@@ -184,9 +180,19 @@ def _jukebox_v1_to_v2(data, defaults, changes: List[str]) -> None:
     _add_default(data, defaults, ('logging', 'debug'), changes, fallback=False)
 
 
+def _jukebox_v2_to_v3(data, defaults, changes: List[str]) -> None:
+    """ZeroMQ was removed: all clients use the HTTP API (``api.port``)"""
+    for section in ('rpc', 'publishing'):
+        for key in ('tcp_port', 'bind_address'):
+            _remove(data, (section, key), changes, 'ZeroMQ was removed, clients use the HTTP API')
+        if section in data and not data[section]:
+            del data[section]
+
+
 #: Step from version N to N + 1, indexed by N
 JUKEBOX_STEPS: Dict[int, Callable] = {
     1: _jukebox_v1_to_v2,
+    2: _jukebox_v2_to_v3,
 }
 
 

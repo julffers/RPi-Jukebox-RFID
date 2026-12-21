@@ -15,6 +15,7 @@ import jukebox.cfghandler as cfghandler
 from jukebox.api.access import AccessControl, COOKIE_NAME
 from jukebox.api.server import EventBroker, make_application
 from jukebox.library import MusicLibrary
+from jukebox.rpc.client_token import authorization_headers
 
 
 @pytest.fixture(autouse=True)
@@ -233,6 +234,31 @@ class AccessHttpTest(tornado.testing.AsyncHTTPTestCase):
         connection = await tornado.websocket.websocket_connect(request)
         connection.close()
 
+    @tornado.testing.gen_test
+    async def test_event_socket_accepts_client_token(self):
+        self.access.set_password('geheim')
+        connection = await tornado.websocket.websocket_connect(tornado.httpclient.HTTPRequest(
+            f'ws://127.0.0.1:{self.get_http_port()}/api/v1/events',
+            headers={'Authorization': f'Bearer {self.access.client_token()}'}))
+        connection.close()
+
+    def test_rpc_accepts_only_the_client_token(self):
+        self.access.set_password('geheim')
+        body = json.dumps({'id': 1, 'package': 'x', 'plugin': 'y', 'kwargs': {}})
+
+        def code(authorization):
+            return self.fetch('/api/v1/rpc', method='POST', body=body, headers={
+                'Content-Type': 'application/json', 'Authorization': authorization}).code
+
+        token = self.access.client_token()
+        assert code(f'Bearer {token}') == 200
+        assert code('Bearer wrong') == 401
+        assert code('Bearer ') == 401
+        assert code(f'Basic {token}') == 401
+        # A session cookie is no client token and vice versa
+        assert code(f'Bearer {self.access.create_token()}') == 401
+        assert self.rpc(token).code == 401
+
 
 def test_log_file_download(tmp_path):
     jb = logging.getLogger('jb')
@@ -262,3 +288,39 @@ def test_log_file_download(tmp_path):
     finally:
         jb.removeHandler(handler)
         handler.close()
+
+
+def test_client_token_file_follows_the_password(tmp_path):
+    token_file = tmp_path / 'api_token'
+    cfg = make_cfg(tmp_path)
+    access = AccessControl(cfg, client_token_file=str(token_file))
+    assert not token_file.exists()
+
+    access.set_password('geheim')
+    first = token_file.read_text().strip()
+    assert token_file.stat().st_mode & 0o777 == 0o600
+    assert access.client_allowed(f'Bearer {first}')
+
+    # Restart: the same token is written again
+    token_file.unlink()
+    access = AccessControl(cfg, client_token_file=str(token_file))
+    assert token_file.read_text().strip() == first
+
+    access.set_password('anders')
+    assert token_file.read_text().strip() != first
+    assert not access.client_allowed(f'Bearer {first}')
+
+    access.disable()
+    assert not token_file.exists()
+    assert not access.client_allowed(f'Bearer {first}')
+
+
+def test_client_token_is_only_sent_to_the_phoniebox(tmp_path):
+    token_file = tmp_path / 'api_token'
+    url = 'http://localhost:5556/api/v1/rpc'
+    assert authorization_headers(url, str(token_file)) == {}
+    token_file.write_text('secret\n')
+    assert authorization_headers(url, str(token_file)) == {'Authorization': 'Bearer secret'}
+    assert authorization_headers('ws://127.0.0.1:5556/api/v1/events', str(token_file)) != {}
+    assert authorization_headers('http://phoniebox.local/api/v1/rpc', str(token_file)) == {}
+    assert authorization_headers('http://localhost.example.org/api/v1/rpc', str(token_file)) == {}

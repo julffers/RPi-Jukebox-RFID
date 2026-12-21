@@ -9,13 +9,17 @@ The password is stored as scrypt hash in jukebox.yaml (``webapp.access``). Sessi
 signed with a secret and the password hash: changing the password ends all sessions.
 Remove ``webapp.access`` from jukebox.yaml to switch the protection off without the password.
 
-Native clients use the ZeroMQ RPC on 127.0.0.1, which is not affected.
+The command line tools on the Phoniebox (``run_rpc_tool.py``, ``run_publicity_sniffer.py``, ``pbc``)
+have no session. They read a token from :data:`CLIENT_TOKEN_FILE`, which only the user running the
+Jukebox can read, and send it as ``Authorization: Bearer``. Requests from localhost are not trusted
+as such, because nginx forwards the requests of all browsers from there.
 """
 
 import base64
 import hashlib
 import hmac
 import logging
+import os
 import secrets
 import threading
 import time
@@ -25,6 +29,9 @@ logger = logging.getLogger('jb.api.access')
 
 COOKIE_NAME = 'phoniebox_session'
 SESSION_SECONDS = 180 * 24 * 3600
+#: Token for the command line tools, exists only while a password is set
+CLIENT_TOKEN_FILE = os.path.abspath(os.path.join(
+    os.path.dirname(os.path.realpath(__file__)), '../../../../shared/settings/api_token'))
 MIN_PASSWORD_LENGTH = 4
 MAX_PASSWORD_LENGTH = 128
 
@@ -86,14 +93,17 @@ class AccessControl:
 
     :param cfg: The jukebox.yaml configuration handler
     :param clock: Time source, for tests
+    :param client_token_file: Where to store the token for the command line tools, None for nowhere
     """
 
-    def __init__(self, cfg, clock=time.time):
+    def __init__(self, cfg, clock=time.time, client_token_file=None):
         self._cfg = cfg
         self._clock = clock
+        self._client_token_file = client_token_file
         self._lock = threading.Lock()
         self._failures = []
         self._locked_until = 0.0
+        self._write_client_token()
 
     # Configuration --------------------------------------------------------
     def _password_hash(self) -> Optional[str]:
@@ -120,6 +130,7 @@ class AccessControl:
             # A new secret ends all sessions, including those of the old password
             self._cfg.setn('webapp', 'access', 'secret', value=secrets.token_hex(32))
             self._cfg.save(only_if_changed=True)
+        self._write_client_token()
         logger.info("Access protection: password set")
 
     def disable(self) -> None:
@@ -128,7 +139,39 @@ class AccessControl:
             if access is not None:
                 self._cfg['webapp']['access'] = {}
                 self._cfg.save(only_if_changed=True)
+        self._write_client_token()
         logger.info("Access protection: switched off")
+
+    # Command line tools ---------------------------------------------------
+    def client_token(self) -> str:
+        message = f'local-client|{self._password_hash()}'.encode('utf-8')
+        return _b64(hmac.new(self._secret(), message, hashlib.sha256).digest())
+
+    def client_allowed(self, authorization: Optional[str]) -> bool:
+        """True if the ``Authorization`` header carries the token of the command line tools"""
+        if not authorization or not self.enabled:
+            return False
+        scheme, _, token = authorization.partition(' ')
+        return scheme.lower() == 'bearer' and hmac.compare_digest(
+            token.strip().encode('utf-8'), self.client_token().encode('ascii'))
+
+    def _write_client_token(self) -> None:
+        if self._client_token_file is None:
+            return
+        temp_file = f'{self._client_token_file}.tmp'
+        try:
+            if not self.enabled:
+                if os.path.exists(self._client_token_file):
+                    os.remove(self._client_token_file)
+                return
+            if os.path.exists(temp_file):
+                os.remove(temp_file)
+            # Never readable for others, not even for a moment
+            with os.fdopen(os.open(temp_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as stream:
+                stream.write(self.client_token() + '\n')
+            os.replace(temp_file, self._client_token_file)
+        except OSError as error:
+            logger.error(f"Could not update the token for the command line tools: {error}")
 
     # Sessions -------------------------------------------------------------
     def _signature(self, expires: int) -> str:

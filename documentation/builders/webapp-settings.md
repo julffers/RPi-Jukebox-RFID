@@ -66,6 +66,7 @@ Not covered by the password:
 
 * The files of the Web App itself and the cover images: they contain no settings
 * RFID cards, buttons and other controls on the box
-* The ZeroMQ RPC for local tools (`run_rpc_tool.py`) and MQTT, if enabled
+* The [command line tools](cli-client.md) on the Phoniebox itself, which use their own access token
+* MQTT, if enabled
 
 The Web App uses plain HTTP: the password is sent unencrypted in your network.
