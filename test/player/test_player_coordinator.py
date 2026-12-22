@@ -421,3 +421,17 @@ def test_seek_forward_and_back_are_relative_seeks():
     coordinator.seek_back(30)
 
     assert backend.seek.call_args_list == [call('+15'), call('-30')]
+
+
+def test_failing_stop_does_not_block_switching_to_another_backend():
+    local = backend_with(set_active=Mock())
+    spotify = backend_with(stop=Mock(side_effect=RuntimeError('Spotify rate limit active')), set_active=Mock())
+    coordinator = PlayerCoordinator()
+    coordinator.register_backend('mpd', local)
+    coordinator.register_backend('spotify', spotify, make_active=True)
+
+    coordinator.select_backend('mpd')
+
+    assert coordinator.get_active_backend() == 'mpd'
+    spotify.set_active.assert_called_with(False)
+    local.set_active.assert_called_with(True)

@@ -71,7 +71,11 @@ class PlayerCoordinator:
             return backend
         if self._active_backend_name is not None:
             active_backend = self._get_active_backend()
-            self._call_backend(active_backend, 'stop')
+            try:
+                self._call_backend(active_backend, 'stop')
+            except Exception as error:
+                # E.g. Spotify without internet or during a rate limit: other content must still play
+                logger.warning("Could not stop player backend '%s': %s", self._active_backend_name, error)
             self._set_backend_active(active_backend, False)
         self._active_backend_name = name
         self._set_backend_active(backend, True)
