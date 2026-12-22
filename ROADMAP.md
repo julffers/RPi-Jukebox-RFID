@@ -153,6 +153,12 @@ Leistung
 - [x] Installer-Option für Spotify (aus #2699)
 - [x] librespot-Binärdateien im Fork veröffentlichen (Workflow `build_librespot.yml`, Release `librespot-builds`
   für amd64, arm64 und armv7, Prüfsummen stimmen mit `installation/librespot-checksums.sha256` überein)
+- [x] Schutz vor der Spotify-Sperre (aus dem endgültigen #2699): seltener abfragen, `Retry-After` beachten.
+  Lokale Musik spielt auch, wenn Spotify gesperrt oder offline ist
+- [x] Spotify verbinden ohne SSH-Tunnel (Spotify-Teil aus Upstream [#2727](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2727))
+- [ ] Entscheidung: librespot behalten oder auf Spotify Soloist wechseln
+  (Upstream [#2726](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2726), [#2728](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2728)), nach Vergleich auf dem Zero 2 W.
+  Soloist braucht einen persönlichen API-Schlüssel, und jede Version läuft 90 Tage nach dem Build ab
 - [ ] Prüfen auf der Zielhardware: Spotify-Konto verbinden, v2-Spotify-Karten, Last auf dem Zero 2 W
   - Voraussetzungen: Spotify Premium und eine eigene App im Spotify Developer Dashboard (Client ID)
 
@@ -217,6 +223,7 @@ Leistung
     ergeben genau die 3.7-Vorgaben
 - [x] Anleitung zum Umstieg von Version 2 (auf Basis des Import-Werkzeugs aus Phase 2b)
   - [Update](documentation/builders/update.md): Update, Rückgängig machen, Umstieg von Version 2 Schritt für Schritt
+- [x] Herunterfahren und Ausschaltton zuverlässig (Upstream [#2693](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2693))
 
 ## Phase 6: Release
 
@@ -228,6 +235,6 @@ Leistung
 ## Später (nach dem stabilen Release)
 
 - Displays (Upstream [#2720](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2720))
-- Aufnahme über Mikrofon (die Sabrent-Karte hat einen Mikrofoneingang)
+- Aufnahme über Mikrofon (die Sabrent-Karte hat einen Mikrofoneingang), Vorlage: Upstream [#2731](https://github.com/MiczFlor/RPi-Jukebox-RFID/pull/2731)
 - Weitere Quellen: Jellyfin, Tidal, Plex, Audiobookshelf
 - WLAN an/aus per Karte, Weckerfunktion
