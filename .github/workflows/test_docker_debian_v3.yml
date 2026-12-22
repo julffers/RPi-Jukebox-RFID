@@ -1,6 +1,7 @@
 name: Test Install Scripts Debian v3
 
 on:
+  workflow_dispatch:
   schedule:
     # run at 17:00 every sunday
     - cron: '0 17 * * 0'

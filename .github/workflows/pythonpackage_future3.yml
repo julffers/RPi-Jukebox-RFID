@@ -1,6 +1,7 @@
 name: Python + Docs Checks and Tests
 
 on:
+  workflow_dispatch:
   # Version 3 branches inherit this workflow, so their names are unrestricted.
   push:
     paths:
