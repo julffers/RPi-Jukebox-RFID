@@ -55,7 +55,8 @@ Version 3 muss dann mindestens so gut abschneiden wie Version 2.
 - [x] Installer-Standardwerte (`GIT_USER`, `GIT_UPSTREAM_USER`) auf den Fork umgestellt
 - [x] Release-Workflow für den Fork freigeschaltet
 - [x] Links in Web App, Fehlerseiten, README und Installationsdoku auf den Fork umgestellt
-- [x] Coveralls-Upload nicht mehr build-relevant (Fork ist dort nicht registriert)
+- [x] Geerbte GitHub Actions aufgeräumt: kein Coveralls-Upload (Fork ist dort nicht registriert), keine
+  wöchentlichen Läufe ohne Änderung, Installationstests ohne die Aktion `tj-actions/docker-run`
 - [x] Dependabot für Docker auf die tatsächlichen Dockerfile-Verzeichnisse gerichtet
 - [x] Erster CI-Lauf auf dem Fork grün, Web-App-Bundle wird veröffentlicht
 

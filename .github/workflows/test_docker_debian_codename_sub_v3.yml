@@ -173,13 +173,16 @@ jobs:
 
     # Run test
     - name: Run Test ${{ inputs.debian_codename }}-${{ env.TEST_USER_NAME }}-${{ matrix.test_script }}
-      uses: tj-actions/docker-run@v2
-      with:
-        image: ${{ needs.build.outputs.image_tag_name }}
-        options: ${{ needs.build.outputs.docker_run_options }} --platform ${{ inputs.platform }} --user ${{ env.TEST_USER_NAME }} --init
-        name: ${{ matrix.test_script }}
-        args: |
-          ./${{ matrix.test_script }}
+      env:
+        IMAGE: ${{ needs.build.outputs.image_tag_name }}
+        RUN_OPTIONS: ${{ needs.build.outputs.docker_run_options }}
+        PLATFORM: ${{ inputs.platform }}
+        TEST_SCRIPT: ${{ matrix.test_script }}
+      run: |
+        # RUN_OPTIONS holds several options and must be split
+        # shellcheck disable=SC2086
+        docker run --rm --init ${RUN_OPTIONS} --platform "${PLATFORM}" --user "${TEST_USER_NAME}" \
+          "${IMAGE}" "./${TEST_SCRIPT}"
 
   # cleanup after test execution
   cleanup:

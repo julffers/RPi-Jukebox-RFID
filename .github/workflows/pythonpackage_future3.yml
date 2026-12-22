@@ -28,6 +28,9 @@ on:
         - '**requirements*.txt'
         - '**.py'
 
+permissions:
+  contents: read
+
 jobs:
   build:
 
@@ -72,27 +75,8 @@ jobs:
         pip3 install -r src/jukebox/components/rfid/hardware/rc522_spi/requirements.txt
     - name: Run pytest with coverage
       run: |
-        ./run_pytest.sh --cov --cov-report xml --cov-config=.coveragerc
-    - name: Report to Coveralls (parallel)
-      uses: coverallsapp/github-action@v2
-      with:
-        github-token: ${{ secrets.GITHUB_TOKEN }}
-        file: coverage.xml
-        format: cobertura
-        parallel: true
-        # The fork is not registered on coveralls.io; never fail the build on upload errors
-        fail-on-error: false
+        ./run_pytest.sh --cov --cov-config=.coveragerc
     - name: Lint with flake8
       run: |
         # Stop the build if linting fails
         ./run_flake8.sh
-
-  finish:
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
-      - name: Close parallel build
-        uses: coverallsapp/github-action@v2
-        with:
-          parallel-finished: true
-          fail-on-error: false

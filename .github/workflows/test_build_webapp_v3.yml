@@ -1,9 +1,6 @@
 name: Test Build Web App v3
 
 on:
-  schedule:
-    # run at 18:00 every sunday
-    - cron: '0 18 * * 0'
   # Version 3 branches inherit this workflow, so their names are unrestricted.
   push:
   workflow_dispatch:
